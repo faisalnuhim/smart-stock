@@ -5,6 +5,7 @@ import cors from "cors"; // تسمح للفرونت يتصل بالسيرفر
 import userRoute from "./routes/userRoute.js"; // روابط المستخدم
 import categoryRoute from "./routes/categoryRoute.js"; // روابط التصنيفات
 import productRoute from "./routes/productRoute.js"; // روابط المنتجات
+import saleRoute from "./routes/saleRoute.js"; // روابط البيع
 import { ensureAdmin } from "./services/userService.js"; // تجهيز أول مدير
 
 dotenv.config(); // تحميل المتغيرات من .env
@@ -24,6 +25,7 @@ app.use(cors()); // تفعيل CORS
 app.use("/user", userRoute); // كل روابط المستخدم تبدأ بـ /user
 app.use("/category", categoryRoute); // كل روابط التصنيفات تبدأ بـ /category
 app.use("/product", productRoute); // كل روابط المنتجات تبدأ بـ /product
+app.use("/sale", saleRoute); // كل روابط البيع تبدأ بـ /sale
 
 mongoose // نبدأ الاتصال بقاعدة البيانات
   .connect(process.env.MONGO_URI || "") // رابط القاعدة من .env

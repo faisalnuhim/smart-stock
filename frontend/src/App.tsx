@@ -10,6 +10,8 @@ import HomePage from "./pages/HomePage"; // الصفحة الرئيسية
 import UsersPage from "./pages/UsersPage"; // صفحة المستخدمين
 import CategoriesPage from "./pages/CategoriesPage"; // صفحة التصنيفات
 import ProductsPage from "./pages/ProductsPage"; // صفحة المنتجات
+import PosPage from "./pages/PosPage"; // شاشة البيع
+import SalesPage from "./pages/SalesPage"; // سجل الفواتير
 
 const App = () => ( // المكون الرئيسي
   <AuthProvider> {/* كل التطبيق يقدر يوصل للتوكن */}
@@ -21,6 +23,8 @@ const App = () => ( // المكون الرئيسي
             <Route element={<ProtectedRoute />}> {/* مسارات محمية */}
               <Route element={<Layout />}> {/* القائمة الجانبية حول كل الصفحات */}
                 <Route path="/" element={<HomePage />} /> {/* الرئيسية */}
+                <Route path="/pos" element={<PosPage />} /> {/* البيع، للمدير والكاشير */}
+                <Route path="/sales" element={<SalesPage />} /> {/* الفواتير، للمدير والكاشير */}
                 <Route path="/products" element={<ProductsPage />} /> {/* المنتجات، للمدير والكاشير */}
                 <Route element={<AdminRoute />}> {/* مسارات المدير فقط */}
                   <Route path="/users" element={<UsersPage />} /> {/* المستخدمون */}

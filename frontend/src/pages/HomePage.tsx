@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"; // روابط التنقل
 import { motion } from "motion/react"; // مكتبة الحركة
-import { ChevronLeft, LayoutGrid, Tags, Users } from "lucide-react"; // الأيقونات
+import { ChevronLeft, LayoutGrid, ReceiptText, ShoppingCart, Tags, Users } from "lucide-react"; // الأيقونات
 import { rowMotion } from "../constants/motion"; // حركة الصفوف
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
 
@@ -8,6 +8,8 @@ const HomePage = () => { // الصفحة المحمية
   const { user } = useAuth(); // المستخدم الحالي
   const isAdmin = user?.role === "admin"; // هل هو مدير
   const links = [ // الصفحات المتاحة
+    { to: "/pos", Icon: ShoppingCart, name: "البيع", text: "بيع جديد وطباعة الفاتورة" }, // تظهر للجميع
+    { to: "/sales", Icon: ReceiptText, name: "الفواتير", text: isAdmin ? "كل عمليات البيع" : "فواتيرك السابقة" }, // تظهر للجميع
     { to: "/products", Icon: LayoutGrid, name: "المنتجات", text: isAdmin ? "الأسعار والكميات، والإضافة والتعديل" : "البحث عن الأسعار والكميات" }, // تظهر للجميع
     ...(isAdmin ? [ // تظهر للمدير فقط
       { to: "/categories", Icon: Tags, name: "التصنيفات", text: "أقسام المنتجات" }, // إدارة التصنيفات

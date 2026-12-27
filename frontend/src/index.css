@@ -177,6 +177,57 @@ button.thumb:active { transform: scale(0.96); }
 .upload label:focus-within { outline: 2px solid var(--main); outline-offset: 2px; }
 .upload input { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
 
+/* شاشة البيع */
+.pos { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 32px; align-items: start; }
+.pos-search { margin-bottom: 12px; }
+.pos-products { border-top: 1px solid var(--line); }
+.pos-products button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: start; transition: background-color 150ms; }
+.pos-products button:hover:enabled { background: var(--soft); }
+.pos-products button:active:enabled { background: var(--tint); }
+.pos-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pos-products b { font-size: 16px; }
+.in-cart { padding: 1px 8px; border-radius: 3px; background: var(--tint); color: var(--main); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.pos-more { padding: 16px 10px; color: var(--muted); }
+.cart { position: sticky; top: 24px; display: flex; flex-direction: column; max-height: calc(100vh - 48px); border: 1px solid var(--line); border-radius: var(--radius); }
+.cart > header { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.cart-lines { flex: 1; min-height: 96px; overflow-y: auto; }
+.cart-lines li { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.cart-lines .cart-empty { padding: 36px 16px; border: 0; text-align: center; color: var(--muted); }
+.cart-name { display: flex; justify-content: space-between; gap: 12px; }
+.cart-name span { min-width: 0; overflow-wrap: anywhere; }
+.cart-edit { display: flex; align-items: center; gap: 2px; margin-inline-start: -10px; }
+.cart-edit input { width: 72px; min-height: 36px; padding: 0 6px; text-align: center; appearance: textfield; }
+.cart-edit input::-webkit-inner-spin-button { appearance: none; }
+.cart-edit small, .cart-edit .error { flex: 1; padding-inline-start: 8px; }
+.pay { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; border-top: 1px solid var(--line); background: var(--soft); }
+.pay-total { display: flex; align-items: center; justify-content: space-between; }
+.pay-total strong { font-size: 28px; line-height: 1.2; }
+.pay-total strong small { display: inline; font-weight: 400; }
+.pay-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pay-ways [aria-pressed="true"], .pay-ways [aria-pressed="true"]:hover:enabled { border-color: var(--main); background: var(--tint); color: var(--main); }
+.pay-cash { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.pay-cash p { grid-column: 1 / -1; font-size: 15px; }
+.pay > .primary { min-height: 50px; font-size: 16px; }
+.cart-jump { display: none; }
+.sales td { height: 56px; }
+.sales td.date, .sales td.cashier { color: var(--muted); }
+
+/* الفاتورة */
+.dialog-receipt { position: absolute; inset: 0; margin: auto; display: flex; flex-direction: column; width: min(400px, calc(100% - 32px)); height: fit-content; max-height: calc(100% - 32px); border-radius: var(--radius); background: var(--page); }
+.dialog-receipt > header { padding: 14px 24px; }
+.dialog-receipt > .buttons { display: flex; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--line); }
+.dialog-receipt > .buttons .primary { flex: 1; }
+.receipt { overflow-y: auto; padding: 0 24px 20px; }
+.receipt-shop { display: none; }
+.receipt-info { color: var(--muted); }
+.receipt ul { margin: 14px 0; border-top: 1px dashed var(--field); border-bottom: 1px dashed var(--field); }
+.receipt li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.receipt li span { min-width: 0; overflow-wrap: anywhere; }
+.receipt dl { margin: 0; }
+.receipt dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.receipt dd { margin: 0; }
+.receipt .sum { margin: 6px 0; font-size: 18px; font-weight: 600; }
+
 /* الرسائل */
 .toasts { position: fixed; z-index: 50; bottom: 24px; inset-inline-end: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .toast { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: var(--radius); background: var(--ink); color: white; box-shadow: 0 6px 18px rgb(15 22 28 / 0.18); }
@@ -201,6 +252,12 @@ button.thumb:active { transform: scale(0.96); }
   .layout { display: block; }
   .sidebar { display: none; }
   .topbar { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+}
+
+@media (max-width: 1000px) {
+  .pos { display: block; }
+  .cart { position: static; max-height: none; margin-top: 24px; scroll-margin-top: 12px; }
+  .cart-jump { position: fixed; z-index: 5; bottom: 16px; inset-inline: 16px; display: flex; justify-content: space-between; min-height: 50px; }
 }
 
 /* الجوال: كل صف يصبح عنصر قائمة مختصرًا */
@@ -229,6 +286,15 @@ button.thumb:active { transform: scale(0.96); }
   .users td.name { grid-area: name; }
   .users td.role { grid-area: role; }
   .users td.email { grid-area: email; overflow-wrap: anywhere; }
+  .sales tr { grid-template: "number price actions" auto "date payment actions" auto / minmax(0, 1fr) auto auto; align-items: center; }
+  .sales td { height: auto; }
+  .sales td.number { grid-area: number; }
+  .sales td.number::before { content: "فاتورة "; }
+  .sales td.date { grid-area: date; }
+  .sales td.cashier { display: none; }
+  .sales td.payment { grid-area: payment; text-align: end; }
+  .sales td.price { grid-area: price; text-align: end; }
+  .sales td.actions { grid-area: actions; width: auto; }
   .toasts { bottom: 16px; inset-inline: 16px; align-items: stretch; }
   .login { grid-template: auto 1fr / 1fr; }
   .login > header { padding: 28px 24px; }
@@ -239,4 +305,17 @@ button.thumb:active { transform: scale(0.96); }
 /* إيقاف الحركة لمن أوقفها في جهازه */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* الطباعة: الفاتورة وحدها، وتناسب ورق الفواتير الصغير */
+@media print {
+  @page { margin: 4mm; }
+  :root { font-size: 12px; background: white; }
+  body:has(.receipt) .layout { display: block; min-height: 0; }
+  body:has(.receipt) :is(.sidebar, .topbar, .page-head, .pos, .sales, .cart-jump, .toasts, .overlay, .dialog-receipt > header, .dialog-receipt > .buttons) { display: none !important; }
+  body:has(.receipt) .layout > main { padding: 0; transform: none !important; }
+  .dialog, .dialog-receipt { position: static; display: block; width: auto; max-width: 80mm; height: auto; max-height: none; margin: 0 auto; overflow: visible; transform: none !important; }
+  .receipt { padding: 0; overflow: visible; color: black; }
+  .receipt-shop { display: block; font-size: 17px; font-weight: 600; text-align: center; }
+  .receipt-info, .receipt small { color: black; }
 }

@@ -4,7 +4,7 @@ import { X } from "lucide-react"; // أيقونة الإغلاق
 import { EASE } from "../constants/motion"; // منحنى الحركة
 
 interface Props { // ما تستقبله النافذة
-  kind: "panel" | "menu" | "image" | "confirm"; // لوحة نموذج، أو قائمة الجوال، أو صورة مكبرة، أو تأكيد
+  kind: "panel" | "menu" | "image" | "confirm" | "receipt"; // لوحة نموذج، أو قائمة الجوال، أو صورة مكبرة، أو تأكيد، أو فاتورة
   title: string; // العنوان
   onClose: () => void; // تنفذ عند الإغلاق
   children: ReactNode; // المحتوى
