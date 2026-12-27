@@ -3,6 +3,7 @@ import express from "express"; // إطار عمل السيرفر
 import mongoose from "mongoose"; // للتعامل مع MongoDB
 import cors from "cors"; // تسمح للفرونت يتصل بالسيرفر
 import userRoute from "./routes/userRoute.js"; // روابط المستخدم
+import categoryRoute from "./routes/categoryRoute.js"; // روابط التصنيفات
 import { ensureAdmin } from "./services/userService.js"; // تجهيز أول مدير
 
 dotenv.config(); // تحميل المتغيرات من .env
@@ -20,6 +21,7 @@ const port = 5000; // رقم المنفذ
 app.use(express.json()); // قراءة البيانات القادمة بصيغة JSON
 app.use(cors()); // تفعيل CORS
 app.use("/user", userRoute); // كل روابط المستخدم تبدأ بـ /user
+app.use("/category", categoryRoute); // كل روابط التصنيفات تبدأ بـ /category
 
 mongoose // نبدأ الاتصال بقاعدة البيانات
   .connect(process.env.MONGO_URI || "") // رابط القاعدة من .env

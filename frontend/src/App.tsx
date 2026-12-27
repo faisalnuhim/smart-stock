@@ -5,6 +5,7 @@ import AdminRoute from "./components/AdminRoute"; // حارس صفحات الم�
 import LoginPage from "./pages/LoginPage"; // صفحة الدخول
 import HomePage from "./pages/HomePage"; // الصفحة الرئيسية
 import UsersPage from "./pages/UsersPage"; // صفحة المستخدمين
+import CategoriesPage from "./pages/CategoriesPage"; // صفحة التصنيفات
 
 const App = () => ( // المكون الرئيسي
   <AuthProvider> {/* كل التطبيق يقدر يوصل للتوكن */}
@@ -15,6 +16,7 @@ const App = () => ( // المكون الرئيسي
           <Route path="/" element={<HomePage />} /> {/* الرئيسية */}
           <Route element={<AdminRoute />}> {/* مسارات المدير فقط */}
             <Route path="/users" element={<UsersPage />} /> {/* المستخدمون */}
+            <Route path="/categories" element={<CategoriesPage />} /> {/* التصنيفات */}
           </Route> {/* نهاية مسارات المدير */}
         </Route> {/* نهاية المحمية */}
       </Routes> {/* نهاية المسارات */}
