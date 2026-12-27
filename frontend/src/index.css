@@ -1,0 +1,4 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; }
+body { margin: 0; direction: rtl; text-align: center; }
+h1 { font-size: 32px; }
+input, button, select { padding: 10px; font-size: 16px; }

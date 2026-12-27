@@ -1,0 +1,31 @@
+import dotenv from "dotenv"; // مكتبة تقرأ ملف .env
+import express from "express"; // إطار عمل السيرفر
+import mongoose from "mongoose"; // للتعامل مع MongoDB
+import cors from "cors"; // تسمح للفرونت يتصل بالسيرفر
+import userRoute from "./routes/userRoute.js"; // روابط المستخدم
+import { ensureAdmin } from "./services/userService.js"; // تجهيز أول مدير
+
+dotenv.config(); // تحميل المتغيرات من .env
+
+for (const name of ["MONGO_URI", "JWT_SECRET"]) { // الإعدادات الضرورية
+  if (!process.env[name]) { // إذا الإعداد ناقص
+    console.log(`الإعداد ${name} غير موجود في ملف .env`); // نوضح السبب
+    process.exit(1); // نوقف التشغيل
+  } // نهاية الشرط
+} // نهاية الفحص
+
+const app = express(); // إنشاء التطبيق
+const port = 5000; // رقم المنفذ
+
+app.use(express.json()); // قراءة البيانات القادمة بصيغة JSON
+app.use(cors()); // تفعيل CORS
+app.use("/user", userRoute); // كل روابط المستخدم تبدأ بـ /user
+
+mongoose // نبدأ الاتصال بقاعدة البيانات
+  .connect(process.env.MONGO_URI || "") // رابط القاعدة من .env
+  .then(async () => { // إذا نجح الاتصال
+    console.log("Mongo connected!"); // رسالة نجاح
+    await ensureAdmin(); // التأكد من وجود مدير
+    app.listen(port, () => console.log(`Server on ${port}`)); // تشغيل السيرفر
+  }) // نهاية حالة النجاح
+  .catch((err) => console.log("Failed to connect!", err)); // إذا فشل الاتصال
