@@ -7,6 +7,7 @@ import categoryRoute from "./routes/categoryRoute.js"; // روابط التصن�
 import productRoute from "./routes/productRoute.js"; // روابط المنتجات
 import saleRoute from "./routes/saleRoute.js"; // روابط البيع
 import stockRoute from "./routes/stockRoute.js"; // روابط المخزون
+import reportRoute from "./routes/reportRoute.js"; // روابط التقارير
 import { ensureAdmin } from "./services/userService.js"; // تجهيز أول مدير
 
 dotenv.config(); // تحميل المتغيرات من .env
@@ -28,6 +29,7 @@ app.use("/category", categoryRoute); // كل روابط التصنيفات تب�
 app.use("/product", productRoute); // كل روابط المنتجات تبدأ بـ /product
 app.use("/sale", saleRoute); // كل روابط البيع تبدأ بـ /sale
 app.use("/stock", stockRoute); // كل روابط المخزون تبدأ بـ /stock
+app.use("/report", reportRoute); // روابط التقارير تبدأ بـ /report
 
 mongoose // نبدأ الاتصال بقاعدة البيانات
   .connect(process.env.MONGO_URI || "") // رابط القاعدة من .env

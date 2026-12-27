@@ -73,3 +73,19 @@ export interface Movement { // حركة في المخزون
   userName: string; // من نفذها
   createdAt: string; // وقتها
 } // نهاية الواجهة
+
+export interface Report { // تقرير فترة
+  count: number; // عدد الفواتير
+  average: number; // متوسط الفاتورة
+  sales: number; // المبيعات قبل المرتجعات
+  refunds: number; // المرتجعات
+  net: number; // صافي المبيعات
+  vat: number; // الضريبة
+  cost: number; // تكلفة البضاعة
+  profit: number; // الربح
+  cash: number; // صافي النقدي
+  card: number; // صافي الشبكة
+  monthly: boolean; // هل التفاصيل بالأشهر
+  periods: { date: string; sales: number; profit: number }[]; // كل يوم أو شهر
+  products: { name: string; specs: string; unit: Unit; quantity: number; sales: number; profit: number }[]; // الأكثر مبيعًا
+} // نهاية الواجهة
