@@ -16,6 +16,7 @@ interface ProductRow { // مجموع منتج في الفترة
 } // نهاية الواجهة
 
 const roundMoney = (value: number) => Math.round(value * 100 + 1e-6) / 100; // تقريب المبلغ إلى هللتين
+const withoutVat = (value: number, rate: number) => (value * 100) / (100 + rate); // إزالة الضريبة من مبلغ شامل لها، وسعر الشراء شامل مثل سعر البيع
 const dayOf = (date: Date) => new Date(date.getTime() + OFFSET).toISOString().slice(0, 10); // يوم العملية بتوقيت السعودية
 
 const readDay = (value: unknown) => { // تحويل نص التاريخ إلى بداية اليوم بتوقيت السعودية، أو null إذا كان غير صحيح
@@ -47,7 +48,7 @@ export const getReport = async (fromText: unknown, toText: unknown) => { // تق
     const row = products.get(id) ?? { name: item.name, specs: item.specs, unit: item.unit, quantity: 0, sales: 0, profit: 0 }; // مجموعه حتى الآن
     row.quantity += quantity; // الكمية
     row.sales += total; // المبيعات
-    row.profit += (total * 100) / (100 + vatRate) - item.cost * quantity; // المبلغ بدون الضريبة ناقص التكلفة
+    row.profit += withoutVat(total - item.cost * quantity, vatRate); // البيع ناقص الشراء، وكلاهما بدون الضريبة
     products.set(id, row); // حفظ المجموع
   }; // نهاية الدالة
 
@@ -66,14 +67,14 @@ export const getReport = async (fromText: unknown, toText: unknown) => { // تق
       totals.count += 1; // عدد الفواتير
       totals.sales += sale.total; // المبيعات
       totals[sale.payment] += sale.total; // حسب طريقة الدفع
-      addPeriod(sale.createdAt, sale.total, sale.vat, sale.items.reduce((sum, item) => sum + item.cost * item.quantity, 0)); // إضافته إلى يومه
+      addPeriod(sale.createdAt, sale.total, sale.vat, sale.items.reduce((sum, item) => sum + withoutVat(item.cost * item.quantity, sale.vatRate), 0)); // إضافته إلى يومه
       for (const item of sale.items) addProduct(item, item.quantity, item.total, sale.vatRate); // إضافة منتجاته
     } // نهاية البيع
     for (const refund of sale.refunds ?? []) { // المرور على المرتجعات
       if (!inRange(refund.createdAt)) continue; // خارج الفترة
       totals.refunds += refund.total; // المرتجعات
       totals[sale.payment] -= refund.total; // تنقص من طريقة الدفع نفسها
-      addPeriod(refund.createdAt, -refund.total, -refund.vat, -refund.items.reduce((sum, line) => sum + sale.items[line.line]!.cost * line.quantity, 0)); // تنقص من يوم الإرجاع
+      addPeriod(refund.createdAt, -refund.total, -refund.vat, -refund.items.reduce((sum, line) => sum + withoutVat(sale.items[line.line]!.cost * line.quantity, sale.vatRate), 0)); // تنقص من يوم الإرجاع
       for (const line of refund.items) addProduct(sale.items[line.line]!, -line.quantity, -line.total, sale.vatRate); // تنقص من منتجاتها
     } // نهاية المرتجعات
   } // نهاية المرور

@@ -6,6 +6,7 @@ export interface User { // بيانات المستخدم
   lastName: string; // اسم العائلة
   email: string; // الإيميل
   role: "admin" | "cashier"; // الصلاحية: مدير أو كاشير
+  active: boolean; // هل الحساب شغال
 } // نهاية الواجهة
 
 interface AuthContextType { // البيانات المشتركة بين الصفحات

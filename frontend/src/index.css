@@ -79,8 +79,8 @@ nav { display: flex; flex-direction: column; gap: 2px; padding: 0 10px; }
 nav a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-radius: var(--radius); color: var(--muted); transition: background-color 150ms, color 150ms; }
 nav a:hover { background: var(--line); color: var(--ink); }
 nav a.active { background: var(--tint); color: var(--main); font-weight: 600; }
-.account { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding: 14px 20px; border-top: 1px solid var(--line); }
-.account div { min-width: 0; line-height: 1.35; }
+.account { display: flex; align-items: center; justify-content: space-between; gap: 0; margin-top: auto; padding: 14px 20px 14px 10px; border-top: 1px solid var(--line); }
+.account div { flex: 1; min-width: 0; line-height: 1.35; }
 .account strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .account span { font-size: 13px; color: var(--muted); }
 
@@ -339,7 +339,8 @@ button.thumb:active { transform: scale(0.96); }
   .products td.quantity { grid-area: quantity; align-self: center; display: flex; flex-wrap: wrap; gap: 2px 8px; padding-top: 4px; }
   .products td.quantity .low { margin: 0; }
   .products td.actions { grid-area: actions; width: auto; margin-bottom: -6px; }
-  .users tr { grid-template: "name role" auto "email email" auto / minmax(0, 1fr) auto; }
+  .users tr { grid-template: "name role actions" auto "email email actions" auto / minmax(0, 1fr) auto auto; align-items: center; }
+  .users td.actions { grid-area: actions; width: auto; }
   .users td { height: auto; }
   .users td.name { grid-area: name; }
   .users td.role { grid-area: role; }

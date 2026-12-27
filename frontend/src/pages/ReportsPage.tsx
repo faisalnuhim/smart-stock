@@ -104,7 +104,7 @@ const ReportsPage = () => { // صفحة التقارير، للمدير فقط
                 <div><dt>ناقص المرتجعات</dt><dd>{formatMoney(report.refunds)}</dd></div>
                 <div className="line"><dt>صافي المبيعات</dt><dd>{formatMoney(report.net)}</dd></div>
                 <div><dt>ناقص ضريبة القيمة المضافة</dt><dd>{formatMoney(report.vat)}</dd></div>
-                <div><dt>ناقص تكلفة البضاعة</dt><dd>{formatMoney(report.cost)}</dd></div>
+                <div><dt>ناقص تكلفة البضاعة بدون ضريبتها</dt><dd>{formatMoney(report.cost)}</dd></div>
                 <div className="line"><dt>الربح</dt><dd>{formatMoney(report.profit)}</dd></div>
               </dl>
               <small>قبل خصم المصاريف مثل الإيجار والرواتب.</small>

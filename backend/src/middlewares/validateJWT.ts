@@ -9,10 +9,18 @@ const validateJWT = async (req: Request, res: Response, next: NextFunction) => {
     return; // نوقف هنا
   } // نهاية الشرط
   try { // نحاول التحقق
-    const payload = jwt.verify(token, process.env.JWT_SECRET || "") as { email: string }; // فك التوكن
+    const payload = jwt.verify(token, process.env.JWT_SECRET || "") as { email: string; version?: number }; // فك التوكن
     const user = await userModel.findOne({ email: payload.email }).select("-password"); // جلب المستخدم بدون كلمة المرور
     if (!user) { // إذا المستخدم غير موجود
       res.status(401).json("المستخدم غير موجود"); // نرفض الطلب
+      return; // نوقف هنا
+    } // نهاية الشرط
+    if (!user.active) { // إذا أوقف المدير الحساب
+      res.status(401).json("هذا الحساب موقوف، راجع المدير"); // نرفض الطلب
+      return; // نوقف هنا
+    } // نهاية الشرط
+    if ((payload.version ?? 0) !== user.passwordVersion) { // إذا تغيرت كلمة المرور بعد هذا الدخول
+      res.status(401).json("تغيرت كلمة المرور، سجل دخولك من جديد"); // نرفض الطلب
       return; // نوقف هنا
     } // نهاية الشرط
     req.user = user; // نحفظ المستخدم في الطلب

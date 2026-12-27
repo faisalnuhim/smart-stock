@@ -131,8 +131,8 @@ const ProductForm = ({ product, categories, onSaved, onCancel }: Props) => { // 
                 {Object.entries(UNIT_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </Field>
-            <Field id="cost" label="سعر الشراء (ريال)" error={errors.cost}><input type="number" inputMode="decimal" min="0" step="0.01" {...bind("cost")} /></Field>
-            <Field id="price" label="سعر البيع (ريال)" error={errors.price}><input type="number" inputMode="decimal" min="0" step="0.01" {...bind("price")} /></Field>
+            <Field id="cost" label="سعر الشراء مع الضريبة" error={errors.cost}><input type="number" inputMode="decimal" min="0" step="0.01" {...bind("cost")} /></Field>
+            <Field id="price" label="سعر البيع مع الضريبة" error={errors.price}><input type="number" inputMode="decimal" min="0" step="0.01" {...bind("price")} /></Field>
             {!product && <Field id="quantity" label="الكمية" error={errors.quantity}><input type="number" inputMode="decimal" min="0" step={step} {...bind("quantity")} /></Field>} {/* عند الإضافة فقط */}
             <Field id="minQuantity" label="حد التنبيه" error={errors.minQuantity}><input type="number" inputMode="decimal" min="0" step={step} {...bind("minQuantity")} /></Field>
           </div>
