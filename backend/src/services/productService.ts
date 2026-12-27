@@ -2,6 +2,7 @@ import mongoose from "mongoose"; // لفحص الرقم المعرف
 import { categoryModel, type ICategory } from "../models/categoryModel.js"; // نموذج التصنيف
 import { productModel, UNITS, type IProduct, type Unit } from "../models/productModel.js"; // نموذج المنتج
 import type { IUser } from "../models/userModel.js"; // نوع المستخدم
+import { notify } from "./live.js"; // التحديث المباشر
 import { recordMovement } from "./stockService.js"; // سجل المخزون
 
 const MAX_IMAGE = 500_000; // أقصى حجم للصورة بعد تحويلها إلى نص
@@ -101,6 +102,7 @@ export const createProduct = async (params: ProductParams, user: IUser) => { // 
     await recordMovement({ id: product._id, name: product.name, specs: product.specs, unit: product.unit }, "start", product.quantity, product.quantity, user); // رصيد أول
   } // نهاية الشرط
   await product.populate("category"); // جلب بيانات التصنيف
+  notify("products"); // تحديث كل الأجهزة
   return { statusCode: 201, data: publicProduct(product, true) }; // نرجع المنتج الجديد
 }; // نهاية الدالة
 
@@ -113,12 +115,14 @@ export const updateProduct = async (id: string, params: ProductParams) => { // �
   product.set(toFields(fields)); // وضع البيانات الجديدة
   await product.save(); // حفظ التعديل
   await product.populate("category"); // جلب بيانات التصنيف
+  notify("products"); // تحديث كل الأجهزة
   return { statusCode: 200, data: publicProduct(product, true) }; // نرجع المنتج بعد التعديل
 }; // نهاية الدالة
 
 export const deleteProduct = async (id: string) => { // حذف منتج
   const result = mongoose.isValidObjectId(id) ? await productModel.deleteOne({ _id: id }) : null; // الحذف
   if (!result?.deletedCount) return { statusCode: 404, data: "المنتج غير موجود" }; // غير موجود
+  notify("products"); // تحديث كل الأجهزة
   return { statusCode: 200, data: "تم حذف المنتج" }; // نرجع رسالة نجاح
 }; // نهاية الدالة
 

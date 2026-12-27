@@ -1,5 +1,5 @@
 import express from "express"; // إطار العمل
-import { changePassword, createUser, getUsers, login, resetPassword, setActive } from "../services/userService.js"; // دوال المستخدمين
+import { changePassword, createUser, getUsers, login, publicUser, resetPassword, setActive, updateUser } from "../services/userService.js"; // دوال المستخدمين
 import validateJWT from "../middlewares/validateJWT.js"; // حارس التوكن
 import requireAdmin from "../middlewares/requireAdmin.js"; // حارس المدير
 
@@ -16,7 +16,7 @@ router.post("/login", async (req, res) => { // رابط الدخول، مفتو�
 }); // نهاية الرابط
 
 router.get("/me", validateJWT, (req, res) => { // بيانات المستخدم الحالي
-  res.status(200).json(req.user); // يرجع بيانات المستخدم
+  res.status(200).json(publicUser(req.user)); // يرجع بيانات المستخدم
 }); // نهاية الرابط
 
 router.get("/", validateJWT, requireAdmin, async (req, res) => { // قائمة المستخدمين، للمدير فقط
@@ -42,6 +42,16 @@ router.post("/", validateJWT, requireAdmin, async (req, res) => { // إضافة 
 router.put("/me/password", validateJWT, async (req, res) => { // تغيير كلمة مروري، للجميع
   try { // نحاول التنفيذ
     const { statusCode, data } = await changePassword(req.body ?? {}, req.user); // استدعاء الدالة
+    res.status(statusCode).json(data); // إرسال الرد
+  } catch (err) { // إذا صار خطأ
+    console.log(err); // نطبع السبب في التيرمنال
+    res.status(500).json("حدث خطأ في السيرفر"); // خطأ من السيرفر
+  } // نهاية المحاولة
+}); // نهاية الرابط
+
+router.put("/:id", validateJWT, requireAdmin, async (req, res) => { // تعديل الاسم أو الإيميل، للمدير فقط
+  try { // نحاول التنفيذ
+    const { statusCode, data } = await updateUser(String(req.params.id), req.body ?? {}); // استدعاء الدالة
     res.status(statusCode).json(data); // إرسال الرد
   } catch (err) { // إذا صار خطأ
     console.log(err); // نطبع السبب في التيرمنال

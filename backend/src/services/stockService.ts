@@ -2,6 +2,7 @@ import mongoose from "mongoose"; // لفحص الرقم المعرف
 import { movementModel, type IMovement, type MovementType } from "../models/movementModel.js"; // نموذج الحركة
 import { productModel, type IProduct, type Unit } from "../models/productModel.js"; // نموذج المنتج
 import type { IUser } from "../models/userModel.js"; // نوع المستخدم
+import { notify } from "./live.js"; // التحديث المباشر
 
 const LIST_LIMIT = 200; // عدد الحركات المعروضة
 const MAX_QUANTITY = 10_000_000; // أكبر كمية مقبولة
@@ -72,6 +73,7 @@ export const addStock = async (id: string, params: StockParams, user: IUser) => 
   const after = await changeStock(product._id, amount); // زيادة الكمية
   if (after === null) return { statusCode: 400, data: "تعذر تغيير الكمية، حاول مرة ثانية" }; // لم ينجح
   await recordMovement(moved(product), "add", amount, after, user, params.reason?.trim()); // تسجيل الحركة
+  notify("products"); // تحديث كل الأجهزة
   return { statusCode: 200, data: { quantity: after } }; // نرجع الكمية الجديدة
 }; // نهاية الدالة
 
@@ -86,6 +88,7 @@ export const correctStock = async (id: string, params: StockParams, user: IUser)
   if (!result) return { statusCode: 400, data: "تعذر تغيير الكمية، حاول مرة ثانية" }; // لم ينجح
   const change = roundQuantity(result.after - result.before); // الفرق
   if (change !== 0) await recordMovement(moved(product), "correct", change, result.after, user, reason); // تسجيل الحركة إذا فيه فرق
+  notify("products"); // تحديث كل الأجهزة
   return { statusCode: 200, data: { quantity: result.after } }; // نرجع الكمية الجديدة
 }; // نهاية الدالة
 

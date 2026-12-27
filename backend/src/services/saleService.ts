@@ -4,16 +4,21 @@ import { productModel, type IProduct } from "../models/productModel.js"; // نم
 import { PAYMENTS, saleModel, type ISale, type IRefund, type ISaleItem, type Payment } from "../models/saleModel.js"; // نموذج الفاتورة
 import type { IUser } from "../models/userModel.js"; // نوع المستخدم
 import { changeStock, recordMovement, roundQuantity } from "./stockService.js"; // دوال المخزون
+import { notify } from "./live.js"; // التحديث المباشر
+import { DAY, readDay } from "./period.js"; // دوال التاريخ
 
 const VAT_RATE = 15; // نسبة الضريبة، والأسعار شاملة لها
 const MAX_ITEMS = 200; // أكثر عدد منتجات في الفاتورة
 const LIST_LIMIT = 200; // عدد الفواتير المعروضة في السجل
+const MAX_LIST = 5000; // أكثر عدد يمكن عرضه بزر عرض المزيد
+const CASHIER_DISCOUNT = 10; // أعلى خصم للكاشير بالنسبة المئوية، والمدير بدون حد
 
 interface SaleParams { // البيانات القادمة من شاشة البيع
   requestId: string; // رقم الطلب
   items: { productId: string; quantity: number }[]; // المنتجات والكميات، والسعر نأخذه من القاعدة
   payment: Payment; // طريقة الدفع
   received?: number; // المبلغ المستلم نقدًا
+  discount?: { kind: "percent" | "amount"; value: number }; // الخصم إن وجد: نسبة أو مبلغ
   expectedTotal: number; // الإجمالي الذي ظهر للكاشير
 } // نهاية الواجهة
 
@@ -33,7 +38,8 @@ const publicSale = (sale: ISale) => ({ // البيانات التي نرسلها
   id: String(sale._id), // الرقم المعرف
   number: sale.number, // رقم الفاتورة
   cashierName: sale.cashierName, // البائع
-  items: sale.items.map(({ name, specs, unit, price, quantity, total }, line) => ({ name, specs, unit, price, quantity, total, returned: returnedQuantity(sale, line) })), // المنتجات وما رجع منها
+  items: sale.items.map(({ name, specs, unit, price, quantity, total }, line) => ({ name, specs, unit, price, quantity, gross: roundMoney(price * quantity), total, returned: returnedQuantity(sale, line) })), // المنتجات وما رجع منها
+  discount: sale.discount, // الخصم
   net: sale.net, // قبل الضريبة
   vat: sale.vat, // الضريبة
   vatRate: sale.vatRate, // نسبتها
@@ -80,6 +86,27 @@ const readItems = async (items: SaleParams["items"]): Promise<string | ISaleItem
   return lines; // نرجع الأسطر
 }; // نهاية الدالة
 
+const readDiscount = (discount: SaleParams["discount"], subtotal: number, isAdmin: boolean): number | string => { // حساب مبلغ الخصم، ويرجع نصًا إذا كان غير مقبول
+  if (!discount) return 0; // لا يوجد خصم
+  const { kind, value } = discount; // نوعه وقيمته
+  if ((kind !== "percent" && kind !== "amount") || typeof value !== "number" || !Number.isFinite(value) || value < 0) return "الخصم غير صحيح"; // بيانات غير مقبولة
+  const amount = roundMoney(kind === "percent" ? (subtotal * value) / 100 : value); // تحويله إلى مبلغ
+  if (amount > subtotal) return "الخصم أكبر من الإجمالي"; // لا يمكن أن يصبح الإجمالي سالبًا
+  if (!isAdmin && amount > roundMoney((subtotal * CASHIER_DISCOUNT) / 100)) return `أعلى خصم للكاشير ${CASHIER_DISCOUNT}%`; // تجاوز حده
+  return amount; // نرجع المبلغ
+}; // نهاية الدالة
+
+const shareDiscount = (items: ISaleItem[], discount: number, subtotal: number) => { // توزيع الخصم على المنتجات حسب قيمتها، حتى يكون الإرجاع والربح صحيحين
+  let sum = 0; // مجموع الأسطر حتى الآن
+  let given = 0; // الخصم الموزع حتى الآن
+  for (const item of items) { // المرور على الأسطر
+    sum += item.total; // إضافة السطر
+    const share = roundMoney(roundMoney((discount * sum) / subtotal) - given); // نصيبه، بالفرق حتى لا يضيع أي جزء من الريال
+    given = roundMoney(given + share); // تحديث الموزع
+    item.total = roundMoney(item.total - share); // إجمالي السطر بعد الخصم
+  } // نهاية المرور
+}; // نهاية الدالة
+
 export const createSale = async (params: SaleParams, user: IUser) => { // تسجيل عملية بيع
   const { requestId, payment } = params; // رقم الطلب وطريقة الدفع
   if (typeof requestId !== "string" || !requestId || requestId.length > 100) return { statusCode: 400, data: "الطلب غير صحيح" }; // رقم الطلب ناقص
@@ -89,7 +116,11 @@ export const createSale = async (params: SaleParams, user: IUser) => { // تسج
 
   const items = await readItems(params.items); // فحص السلة
   if (typeof items === "string") return { statusCode: 400, data: items }; // نرجع الخطأ إن وجد
-  const total = roundMoney(items.reduce((sum, item) => sum + item.total, 0)); // الإجمالي شامل الضريبة
+  const subtotal = roundMoney(items.reduce((sum, item) => sum + item.total, 0)); // الإجمالي قبل الخصم
+  const discount = readDiscount(params.discount, subtotal, user.role === "admin"); // مبلغ الخصم
+  if (typeof discount === "string") return { statusCode: 400, data: discount }; // نرجع الخطأ إن وجد
+  if (discount > 0) shareDiscount(items, discount, subtotal); // توزيعه على المنتجات
+  const total = roundMoney(subtotal - discount); // الإجمالي شامل الضريبة بعد الخصم
   if (params.expectedTotal !== total) return { statusCode: 400, data: "تغيرت الأسعار، راجع الإجمالي ثم أكمل البيع" }; // المدير غيّر سعرًا أثناء البيع
   const vat = vatOf(total, VAT_RATE); // استخراج الضريبة من الإجمالي
   const received = payment === "cash" ? params.received : total; // الشبكة تدفع المبلغ كاملًا
@@ -117,6 +148,7 @@ export const createSale = async (params: SaleParams, user: IUser) => { // تسج
       cashier: user._id as ISale["cashier"], // البائع
       cashierName: `${user.firstName} ${user.lastName}`, // اسمه
       items, // المنتجات
+      discount, // الخصم
       net: roundMoney(total - vat), // قبل الضريبة
       vat, // الضريبة
       vatRate: VAT_RATE, // نسبتها
@@ -132,15 +164,33 @@ export const createSale = async (params: SaleParams, user: IUser) => { // تسج
   for (const { item, after } of taken) { // تسجيل حركة لكل منتج
     await recordMovement({ id: item.product, name: item.name, specs: item.specs, unit: item.unit }, "sale", -item.quantity, after, user, "", sale.number); // حركة بيع
   } // نهاية المرور
+  notify("products", "sales"); // تحديث كل الأجهزة
   return { statusCode: 201, data: publicSale(sale) }; // نرجع الفاتورة
 }; // نهاية الدالة
 
-export const getSales = async (user: IUser, refundedOnly: boolean) => { // سجل الفواتير
+interface SaleFilters { // شروط عرض الفواتير القادمة من الرابط
+  refunded?: unknown; // المرتجعات فقط
+  from?: unknown; // من يوم
+  to?: unknown; // إلى يوم
+  limit?: unknown; // العدد المطلوب
+} // نهاية الواجهة
+
+export const getSales = async (user: IUser, { refunded, from, to, limit }: SaleFilters) => { // سجل الفواتير
+  const start = from ? readDay(from) : undefined; // بداية الفترة، اختيارية
+  const lastDay = to ? readDay(to) : undefined; // آخر يوم فيها، اختياري
+  if (start === null || lastDay === null) return { statusCode: 400, data: "التاريخ غير صحيح" }; // تاريخ غير مقبول
+  if (start !== undefined && lastDay !== undefined && start > lastDay) return { statusCode: 400, data: "تاريخ البداية بعد تاريخ النهاية" }; // ترتيب خاطئ
+  const createdAt = { // شرط التاريخ
+    ...(start === undefined ? {} : { $gte: new Date(start) }), // من بداية أول يوم
+    ...(lastDay === undefined ? {} : { $lt: new Date(lastDay + DAY) }), // إلى نهاية آخر يوم
+  }; // نهاية الشرط
   const filter = { // شروط البحث
     ...(user.role === "admin" ? {} : { cashier: user._id as ISale["cashier"] }), // المدير يرى الكل، والكاشير يرى فواتيره فقط
-    ...(refundedOnly ? { "refunds.0": { $exists: true } } : {}), // الفواتير التي فيها إرجاع فقط
+    ...(refunded === "1" ? { "refunds.0": { $exists: true } } : {}), // الفواتير التي فيها إرجاع فقط
+    ...(Object.keys(createdAt).length > 0 ? { createdAt } : {}), // الفترة إن وجدت
   }; // نهاية الشروط
-  const sales = await saleModel.find(filter).sort({ number: -1 }).limit(LIST_LIMIT); // الأحدث أولًا
+  const count = Math.min(Math.max(Math.floor(Number(limit)) || LIST_LIMIT, 1), MAX_LIST); // العدد المطلوب ضمن الحدود
+  const sales = await saleModel.find(filter).sort({ number: -1 }).limit(count); // الأحدث أولًا
   return { statusCode: 200, data: sales.map(publicSale) }; // نرجع القائمة
 }; // نهاية الدالة
 
@@ -194,6 +244,7 @@ export const refundSale = async (id: string, params: RefundParams, user: IUser) 
       const after = await changeStock(item.product, line.quantity); // زيادة الكمية، أو null إذا حذف المدير المنتج
       if (after !== null) await recordMovement({ id: item.product, name: item.name, specs: item.specs, unit: item.unit }, "refund", line.quantity, after, user, reason, sale.number); // حركة إرجاع
     } // نهاية المرور
+    notify("products", "sales"); // تحديث كل الأجهزة
     sale.refunds.push(refund); // إضافته للنسخة التي نرجعها
     return { statusCode: 201, data: publicSale(sale) }; // نرجع الفاتورة بعد الإرجاع
   } // نهاية المحاولات

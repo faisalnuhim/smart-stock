@@ -1,6 +1,7 @@
 import mongoose from "mongoose"; // لفحص الرقم المعرف
 import { categoryModel, type ICategory } from "../models/categoryModel.js"; // نموذج التصنيف
 import { productModel } from "../models/productModel.js"; // نموذج المنتج
+import { notify } from "./live.js"; // التحديث المباشر
 
 const MAX_NAME = 50; // أقصى طول لاسم التصنيف
 
@@ -26,6 +27,7 @@ export const createCategory = async (name: string) => { // إضافة تصنيف
   const error = await checkName(name); // فحص الاسم
   if (error) return { statusCode: 400, data: error }; // نرجع الخطأ إن وجد
   const category = await categoryModel.create({ name: name.trim() }); // حفظ التصنيف
+  notify("products"); // تحديث كل الأجهزة
   return { statusCode: 201, data: publicCategory(category) }; // نرجع التصنيف الجديد
 }; // نهاية الدالة
 
@@ -36,6 +38,7 @@ export const updateCategory = async (id: string, name: string) => { // تعدي�
   if (error) return { statusCode: 400, data: error }; // نرجع الخطأ إن وجد
   category.name = name.trim(); // تغيير الاسم
   await category.save(); // حفظ التعديل
+  notify("products"); // تحديث كل الأجهزة
   return { statusCode: 200, data: publicCategory(category) }; // نرجع التصنيف بعد التعديل
 }; // نهاية الدالة
 
@@ -45,5 +48,6 @@ export const deleteCategory = async (id: string) => { // حذف تصنيف
   } // نهاية الشرط
   const category = mongoose.isValidObjectId(id) ? await categoryModel.findByIdAndDelete(id) : null; // البحث والحذف
   if (!category) return { statusCode: 404, data: "التصنيف غير موجود" }; // غير موجود
+  notify("products"); // تحديث كل الأجهزة
   return { statusCode: 200, data: publicCategory(category) }; // نرجع التصنيف المحذوف
 }; // نهاية الدالة

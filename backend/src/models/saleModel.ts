@@ -12,7 +12,7 @@ export interface ISaleItem { // سطر في الفاتورة، نحفظ نسخة
   price: number; // سعر البيع وقتها، شامل الضريبة
   cost: number; // سعر الشراء وقتها، لحساب الربح في التقارير
   quantity: number; // الكمية المباعة
-  total: number; // إجمالي السطر
+  total: number; // إجمالي السطر بعد نصيبه من الخصم
 } // نهاية الواجهة
 
 export interface IRefund { // عملية إرجاع على الفاتورة
@@ -31,6 +31,7 @@ export interface ISale extends Document { // شكل الفاتورة
   cashier: Types.ObjectId; // رقم البائع
   cashierName: string; // اسمه وقت البيع
   items: ISaleItem[]; // المنتجات المباعة
+  discount: number; // مبلغ الخصم على الفاتورة
   net: number; // المبلغ قبل الضريبة
   vat: number; // مبلغ الضريبة
   vatRate: number; // نسبة الضريبة وقت البيع
@@ -69,6 +70,7 @@ const saleSchema = new Schema<ISale>({ // مخطط الفاتورة
   cashier: { type: Schema.Types.ObjectId, ref: "user", required: true }, // مربوط بالمستخدم
   cashierName: { type: String, required: true }, // مطلوب
   items: { type: [saleItemSchema], required: true }, // المنتجات
+  discount: { type: Number, default: 0 }, // صفر إذا لا يوجد خصم
   net: { type: Number, required: true }, // مطلوب
   vat: { type: Number, required: true }, // مطلوب
   vatRate: { type: Number, required: true }, // مطلوب

@@ -13,6 +13,7 @@ import { formatMoney, formatQuantity } from "../services/format"; // عرض ال
 import { stockLabel } from "../services/stock"; // علامة المخزون
 import { BASE_URL } from "../constants/baseUrl"; // رابط الباك اند
 import { rowMotion } from "../constants/motion"; // حركة الصفوف
+import { useLive } from "../context/Live/LiveContext"; // التحديث المباشر
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
 import { useToast } from "../context/Toast/ToastContext"; // رسائل النجاح والخطأ
 import { UNIT_NAMES, type Category, type Product } from "../types"; // الأنواع المشتركة
@@ -29,6 +30,7 @@ const ProductsPage = () => { // صفحة المنتجات: المدير يعدل
   const [loading, setLoading] = useState(true); // هل التحميل جاري
   const [error, setError] = useState(""); // خطأ التحميل
   const [attempt, setAttempt] = useState(0); // رقم محاولة التحميل
+  useLive(["products"], () => setAttempt((current) => current + 1)); // تحديث البيانات إذا تغيرت في أي جهاز
   const [search, setSearch] = useState(""); // نص البحث
   const [categoryId, setCategoryId] = useState(""); // التصنيف المختار للتصفية
   const [lowOnly, setLowOnly] = useState(false); // عرض المخزون المنخفض فقط
@@ -42,6 +44,7 @@ const ProductsPage = () => { // صفحة المنتجات: المدير يعدل
       .then(([productList, categoryList]) => { // بعد وصولهما
         setProducts(productList); // حفظ المنتجات
         setCategories(categoryList); // حفظ التصنيفات
+        setError(""); // مسح الخطأ السابق
       }) // نهاية النجاح
       .catch((err: Error) => setError(err.message)) // عرض الخطأ
       .finally(() => setLoading(false)); // انتهى التحميل

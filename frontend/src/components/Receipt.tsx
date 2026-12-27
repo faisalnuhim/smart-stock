@@ -20,11 +20,13 @@ const Receipt = ({ sale, closeText, onClose, onRefund }: Props) => ( // الفا
         {sale.items.map((item, index) => ( // سطر لكل منتج
           <li key={index}>
             <span><strong>{item.name}</strong>{item.specs && <small>{item.specs}</small>}<small>{formatQuantity(item.quantity)} {UNIT_NAMES[item.unit]} × {formatMoney(item.price)}</small>{item.returned > 0 && <small>رجع منها {formatQuantity(item.returned)}</small>}</span>
-            <b>{formatMoney(item.total)}</b>
+            <b>{formatMoney(item.gross)}</b>
           </li>
         ))}
       </ul>
       <dl>
+        {sale.discount > 0 && <div><dt>المجموع</dt><dd>{formatMoney(sale.total + sale.discount)}</dd></div>} {/* قبل الخصم */}
+        {sale.discount > 0 && <div><dt>الخصم</dt><dd>{formatMoney(-sale.discount)}</dd></div>} {/* إذا فيه خصم */}
         <div><dt>قبل الضريبة</dt><dd>{formatMoney(sale.net)}</dd></div>
         <div><dt>ضريبة القيمة المضافة {sale.vatRate}%</dt><dd>{formatMoney(sale.vat)}</dd></div>
         <div className="sum"><dt>الإجمالي (ريال)</dt><dd>{formatMoney(sale.total)}</dd></div>

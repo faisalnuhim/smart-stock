@@ -1,7 +1,6 @@
 import { saleModel, type ISaleItem } from "../models/saleModel.js"; // نموذج الفاتورة
+import { DAY, dayOf, readDay } from "./period.js"; // دوال التاريخ
 
-const DAY = 24 * 60 * 60 * 1000; // طول اليوم بالميلي ثانية
-const OFFSET = 3 * 60 * 60 * 1000; // توقيت السعودية يسبق التوقيت العالمي بثلاث ساعات
 const MAX_DAYS = 731; // أطول فترة: سنتان
 const DAILY_LIMIT = 62; // إذا زادت الفترة عن شهرين نجمع بالأشهر
 const TOP_LIMIT = 10; // عدد المنتجات الأكثر مبيعًا
@@ -17,13 +16,6 @@ interface ProductRow { // مجموع منتج في الفترة
 
 const roundMoney = (value: number) => Math.round(value * 100 + 1e-6) / 100; // تقريب المبلغ إلى هللتين
 const withoutVat = (value: number, rate: number) => (value * 100) / (100 + rate); // إزالة الضريبة من مبلغ شامل لها، وسعر الشراء شامل مثل سعر البيع
-const dayOf = (date: Date) => new Date(date.getTime() + OFFSET).toISOString().slice(0, 10); // يوم العملية بتوقيت السعودية
-
-const readDay = (value: unknown) => { // تحويل نص التاريخ إلى بداية اليوم بتوقيت السعودية، أو null إذا كان غير صحيح
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null; // الشكل غير صحيح
-  const time = Date.parse(`${value}T00:00:00Z`) - OFFSET; // بداية اليوم
-  return Number.isNaN(time) || dayOf(new Date(time)) !== value ? null : time; // تاريخ غير موجود مثل 31 فبراير
-}; // نهاية الدالة
 
 export const getReport = async (fromText: unknown, toText: unknown) => { // تقرير المبيعات والأرباح لفترة
   const from = readDay(fromText); // بداية الفترة
@@ -40,7 +32,7 @@ export const getReport = async (fromText: unknown, toText: unknown) => { // تق
   const keyOf = (day: string) => (monthly ? day.slice(0, 7) : day); // اسم اليوم أو الشهر
   for (let i = 0; i < days; i++) periods.set(keyOf(dayOf(new Date(from + i * DAY))), { sales: 0, vat: 0, cost: 0 }); // كل الأيام تظهر حتى التي بدون مبيعات
 
-  const totals = { count: 0, sales: 0, refunds: 0, vat: 0, cost: 0, cash: 0, card: 0 }; // مجاميع الفترة
+  const totals = { count: 0, sales: 0, discounts: 0, refunds: 0, vat: 0, cost: 0, cash: 0, card: 0 }; // مجاميع الفترة
   const products = new Map<string, ProductRow>(); // مجاميع المنتجات
 
   const addProduct = (item: ISaleItem, quantity: number, total: number, vatRate: number) => { // إضافة بيع أو إرجاع إلى منتجه، والإرجاع بالسالب
@@ -66,6 +58,7 @@ export const getReport = async (fromText: unknown, toText: unknown) => { // تق
     if (inRange(sale.createdAt)) { // البيع داخل الفترة
       totals.count += 1; // عدد الفواتير
       totals.sales += sale.total; // المبيعات
+      totals.discounts += sale.discount ?? 0; // الخصومات، والفواتير القديمة بدون خصم
       totals[sale.payment] += sale.total; // حسب طريقة الدفع
       addPeriod(sale.createdAt, sale.total, sale.vat, sale.items.reduce((sum, item) => sum + withoutVat(item.cost * item.quantity, sale.vatRate), 0)); // إضافته إلى يومه
       for (const item of sale.items) addProduct(item, item.quantity, item.total, sale.vatRate); // إضافة منتجاته
@@ -87,7 +80,8 @@ export const getReport = async (fromText: unknown, toText: unknown) => { // تق
     data: { // بيانات التقرير
       count: totals.count, // عدد الفواتير
       average: totals.count ? roundMoney(totals.sales / totals.count) : 0, // متوسط الفاتورة
-      sales: roundMoney(totals.sales), // المبيعات قبل المرتجعات
+      sales: roundMoney(totals.sales), // المبيعات بعد الخصم وقبل المرتجعات
+      discounts: roundMoney(totals.discounts), // الخصومات التي أعطيت للعملاء
       refunds: roundMoney(totals.refunds), // المرتجعات
       net, // الصافي
       vat, // الضريبة

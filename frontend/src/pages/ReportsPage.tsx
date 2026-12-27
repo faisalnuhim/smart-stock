@@ -4,7 +4,9 @@ import Notice from "../components/Notice"; // رسالة الخطأ والفتر
 import SalesChart from "../components/SalesChart"; // الرسم البياني
 import Skeleton from "../components/Skeleton"; // هيكل التحميل
 import { apiRequest } from "../services/api"; // دالة الطلبات
+import { shiftDay, today } from "../services/dates"; // دوال التاريخ
 import { formatDay, formatMoney, formatPeriod, formatQuantity } from "../services/format"; // عرض الأرقام والتاريخ
+import { useLive } from "../context/Live/LiveContext"; // التحديث المباشر
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
 import { UNIT_NAMES, type Report } from "../types"; // الأنواع المشتركة
 
@@ -13,18 +15,16 @@ interface Range { // الفترة
   to: string; // آخر يوم
 } // نهاية الواجهة
 
-const shift = (day: string, days: number) => new Date(Date.parse(day) + days * 86_400_000).toISOString().slice(0, 10); // يوم قبل أو بعد
-
 const getPresets = (): (Range & { name: string })[] => { // الفترات الجاهزة
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); // اليوم بتوقيت السعودية
-  const monthStart = `${today.slice(0, 7)}-01`; // أول الشهر
-  const lastMonthEnd = shift(monthStart, -1); // آخر الشهر الماضي
+  const day = today(); // تاريخ اليوم
+  const monthStart = `${day.slice(0, 7)}-01`; // أول الشهر
+  const lastMonthEnd = shiftDay(monthStart, -1); // آخر الشهر الماضي
   return [ // القائمة
-    { name: "اليوم", from: today, to: today }, // يوم واحد
-    { name: "آخر 7 أيام", from: shift(today, -6), to: today }, // أسبوع مع اليوم
-    { name: "هذا الشهر", from: monthStart, to: today }, // من أول الشهر
+    { name: "اليوم", from: day, to: day }, // يوم واحد
+    { name: "آخر 7 أيام", from: shiftDay(day, -6), to: day }, // أسبوع مع اليوم
+    { name: "هذا الشهر", from: monthStart, to: day }, // من أول الشهر
     { name: "الشهر الماضي", from: `${lastMonthEnd.slice(0, 7)}-01`, to: lastMonthEnd }, // الشهر السابق كاملًا
-    { name: "هذه السنة", from: `${today.slice(0, 4)}-01-01`, to: today }, // من أول السنة
+    { name: "هذه السنة", from: `${day.slice(0, 4)}-01-01`, to: day }, // من أول السنة
   ]; // نهاية القائمة
 }; // نهاية الدالة
 
@@ -35,6 +35,7 @@ const ReportsPage = () => { // صفحة التقارير، للمدير فقط
   const [report, setReport] = useState<Report | null>(null); // التقرير
   const [error, setError] = useState(""); // خطأ التحميل
   const [attempt, setAttempt] = useState(0); // رقم محاولة التحميل
+  useLive(["sales"], () => setAttempt((current) => current + 1)); // تحديث البيانات إذا تغيرت في أي جهاز
 
   useEffect(() => { // عند فتح الصفحة أو تغيير الفترة
     let active = true; // هل الطلب ما زال مطلوبًا
@@ -100,7 +101,8 @@ const ReportsPage = () => { // صفحة التقارير، للمدير فقط
             <section>
               <h2>حساب الربح</h2>
               <dl className="statement">
-                <div><dt>المبيعات شاملة الضريبة</dt><dd>{formatMoney(report.sales)}</dd></div>
+                <div><dt>المبيعات شاملة الضريبة</dt><dd>{formatMoney(report.sales + report.discounts)}</dd></div>
+                {report.discounts > 0 && <div><dt>ناقص الخصومات</dt><dd>{formatMoney(report.discounts)}</dd></div>} {/* إذا فيه خصومات */}
                 <div><dt>ناقص المرتجعات</dt><dd>{formatMoney(report.refunds)}</dd></div>
                 <div className="line"><dt>صافي المبيعات</dt><dd>{formatMoney(report.net)}</dd></div>
                 <div><dt>ناقص ضريبة القيمة المضافة</dt><dd>{formatMoney(report.vat)}</dd></div>

@@ -113,6 +113,7 @@ td.quantity > span { white-space: nowrap; }
 td.quantity .low { margin-inline-start: 10px; }
 td.actions { width: 100px; white-space: nowrap; text-align: end; }
 .users td { height: 56px; }
+.users td.actions { width: 144px; }
 .low { display: inline-block; padding: 1px 8px; border-radius: 3px; background: var(--low-bg); color: var(--low); font-size: 13px; font-weight: 600; }
 .low.out { background: var(--low); color: white; }
 
@@ -200,6 +201,14 @@ button.thumb:active { transform: scale(0.96); }
 .cart-edit input::-webkit-inner-spin-button { appearance: none; }
 .cart-edit small, .cart-edit .error { flex: 1; padding-inline-start: 8px; }
 .pay { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; border-top: 1px solid var(--line); background: var(--soft); }
+.text-button { width: fit-content; color: var(--main); font-weight: 500; }
+.text-button:hover:enabled { text-decoration: underline; }
+.pay-discount { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; }
+.pay-discount label { font-weight: 500; }
+.pay-discount input { min-width: 0; min-height: 40px; }
+.pay-discount select { min-height: 40px; }
+.pay-discount p { grid-column: 1 / -1; font-size: 14px; }
+.load-more { margin: 16px auto 0; display: flex; }
 .pay-total { display: flex; align-items: center; justify-content: space-between; }
 .pay-total strong { font-size: 28px; line-height: 1.2; }
 .pay-total strong small { display: inline; font-weight: 400; }
@@ -258,6 +267,7 @@ button.thumb:active { transform: scale(0.96); }
 .presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .date { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .date input { color: var(--ink); }
+.dates { display: flex; flex-wrap: wrap; gap: 10px; }
 .report-title { display: none; }
 .figures { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 16px 24px; margin: 20px 0 0; padding: 18px 0; border-block: 1px solid var(--line); }
 .figures dt { color: var(--muted); }
@@ -285,6 +295,24 @@ button.thumb:active { transform: scale(0.96); }
 @keyframes grow { from { transform: scaleY(0); } }
 .chart-tip { position: absolute; top: -8px; z-index: 2; width: 180px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--page); box-shadow: 0 4px 14px rgb(15 22 28 / 0.12); pointer-events: none; }
 .chart-tip p { display: flex; justify-content: space-between; gap: 12px; }
+
+/* الصفحة الرئيسية للمدير */
+.home { max-width: 1000px; }
+.home .figures dd { animation: changed 900ms var(--out); }
+@keyframes changed { from { color: var(--main); background: var(--tint); } }
+.home-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; margin-top: 32px; }
+.home-pair h2 { margin-bottom: 10px; font-size: 17px; }
+.home-pair h2 small { display: inline; }
+.home-list { border-top: 1px solid var(--line); }
+.home-list li { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.home-list li > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.home-list .low { white-space: nowrap; }
+.home-empty { padding: 20px 0; border-top: 1px solid var(--line); color: var(--muted); }
+.home-more { display: inline-block; padding: 12px 0; color: var(--main); }
+.home-more:hover { text-decoration: underline; }
+
+/* تنبيه انقطاع الاتصال */
+.offline { position: fixed; z-index: 40; top: 0; inset-inline: 0; padding: 8px 16px; background: var(--ink); color: white; text-align: center; }
 
 /* الرسائل */
 .toasts { position: fixed; z-index: 50; bottom: 24px; inset-inline-end: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
@@ -354,12 +382,13 @@ button.thumb:active { transform: scale(0.96); }
   .sales td.payment { grid-area: payment; text-align: end; }
   .sales td.price { grid-area: price; text-align: end; }
   .sales td.actions { grid-area: actions; width: auto; }
-  .presets, .date { flex: 1 0 100% !important; }
+  .presets, .dates, .date { flex: 1 0 100% !important; }
   .presets .button { flex: 1 0 auto; padding: 0 10px; }
   .date input { flex: 1; min-width: 0; }
   .figures { grid-template-columns: 1fr 1fr; }
   .figures dd { font-size: 21px; }
-  .report-pair { display: block; }
+  .report-pair, .home-pair { display: block; }
+  .home-pair section + section { margin-top: 28px; }
   .chart { padding-inline-start: 48px; }
   .chart-column > .extra { display: none; }
   .plain { display: table; }
@@ -405,7 +434,7 @@ button.thumb:active { transform: scale(0.96); }
   .report { page: report; max-width: none; }
   body:has(.report) .layout { display: block; min-height: 0; }
   body:has(.report) .layout > main { padding: 0; transform: none !important; }
-  body:has(.report) :is(.sidebar, .topbar, .page-head, .tools, .toasts, .chart-tip, summary) { display: none !important; }
+  body:has(.report) :is(.sidebar, .topbar, .page-head, .tools, .toasts, .offline, .chart-tip, summary) { display: none !important; }
   .report-title { display: block; }
   .report-title strong { font-size: 20px; }
   .report section { margin-top: 18px; break-inside: avoid; }
@@ -418,7 +447,7 @@ button.thumb:active { transform: scale(0.96); }
   .report tr { break-inside: avoid; }
   :root { font-size: 12px; background: white; }
   body:has(.receipt) .layout { display: block; min-height: 0; }
-  body:has(.receipt) :is(.sidebar, .topbar, .page-head, .pos, .sales, .cart-jump, .toasts, .overlay, .dialog-receipt > header, .dialog-receipt > .buttons) { display: none !important; }
+  body:has(.receipt) :is(.sidebar, .topbar, .page-head, .pos, .sales, .tools, .load-more, .offline, .home .figures, .home-pair, .cart-jump, .toasts, .overlay, .dialog-receipt > header, .dialog-receipt > .buttons) { display: none !important; }
   body:has(.receipt) .layout > main { padding: 0; transform: none !important; }
   .dialog, .dialog-receipt { position: static; display: block; width: auto; max-width: 80mm; height: auto; max-height: none; margin: 0 auto; overflow: visible; transform: none !important; }
   .receipt { padding: 0; overflow: visible; color: black; }

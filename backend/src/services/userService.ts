@@ -1,7 +1,8 @@
 import bcrypt from "bcrypt"; // لتشفير كلمة المرور
-import jwt from "jsonwebtoken"; // لإنشاء التوكن
 import mongoose from "mongoose"; // لفحص الرقم المعرف
 import { userModel, USER_ROLES, type IUser, type UserRole } from "../models/userModel.js"; // نموذج المستخدم
+import { notifyUser } from "./live.js"; // التحديث المباشر
+import { createToken } from "./session.js"; // إنشاء التوكن
 import { clearAttempts, clearEmail, tryAttempt } from "./loginGuard.js"; // حماية من التخمين
 
 const MIN_PASSWORD = 8; // أقل طول لكلمة المرور
@@ -17,9 +18,6 @@ interface CreateUserParams extends LoginParams { // بيانات الحساب ا
   role: UserRole; // الصلاحية
 } // نهاية الواجهة
 
-const generateJWT = (user: IUser) => // دالة تنشئ التوكن
-  jwt.sign({ email: user.email, version: user.passwordVersion }, process.env.JWT_SECRET || "", { expiresIn: "7d" }); // صالح 7 أيام
-
 const checkPassword = (password: unknown) => { // فحص كلمة مرور جديدة، يرجع رسالة الخطأ أو نصًا فارغًا
   if (typeof password !== "string" || password.length < MIN_PASSWORD) return `كلمة المرور يجب ألا تقل عن ${MIN_PASSWORD} أحرف`; // قصيرة
   if (Buffer.byteLength(password) > 72) return "كلمة المرور طويلة، اختر كلمة أقصر"; // أداة التشفير لا تقرأ أكثر من هذا
@@ -30,11 +28,24 @@ const savePassword = async (user: IUser, password: string) => { // حفظ كلم
   user.password = await bcrypt.hash(password, 10); // تشفيرها
   user.passwordVersion += 1; // إيقاف الجلسات القديمة
   await user.save(); // حفظ التغيير
+  notifyUser(user._id); // أجهزته القديمة تخرج فورًا
+}; // نهاية الدالة
+
+const checkPerson = async (firstName: unknown, lastName: unknown, email: unknown, currentId?: string) => { // فحص الاسم والإيميل، يرجع رسالة الخطأ أو نصًا فارغًا
+  for (const value of [firstName, lastName, email]) { // المرور على الحقول
+    if (typeof value !== "string" || !value.trim()) return "كل الحقول مطلوبة"; // حقل ناقص
+    if (value.trim().length > 100) return "النص بحد أقصى 100 حرف"; // نص طويل
+  } // نهاية المرور
+  const cleanEmail = String(email).trim().toLowerCase(); // توحيد شكل الإيميل
+  if (!/^[^\s@]+@[^\s@]+$/.test(cleanEmail)) return "الإيميل غير صحيح"; // ليس بشكل إيميل
+  const existing = await userModel.findOne({ email: cleanEmail }); // البحث عن الإيميل
+  if (existing && String(existing._id) !== currentId) return "هذا الإيميل مسجل من قبل"; // مستخدم لحساب آخر
+  return ""; // البيانات سليمة
 }; // نهاية الدالة
 
 const waitMessage = (minutes: number) => ({ statusCode: 429, data: `محاولات كثيرة، حاول بعد ${minutes} دقيقة` }); // رد التوقف المؤقت
 
-const publicUser = (user: IUser) => ({ // بيانات المستخدم بدون كلمة المرور
+export const publicUser = (user: IUser) => ({ // بيانات المستخدم بدون كلمة المرور
   id: String(user._id), // الرقم المعرف
   firstName: user.firstName, // الاسم الأول
   lastName: user.lastName, // اسم العائلة
@@ -44,21 +55,13 @@ const publicUser = (user: IUser) => ({ // بيانات المستخدم بدون
 }); // نهاية الدالة
 
 export const createUser = async ({ firstName, lastName, email, password, role }: CreateUserParams) => { // المدير ينشئ حسابًا
-  if (!firstName || !lastName || !email || !password || !role) { // إذا فيه حقل ناقص
-    return { statusCode: 400, data: "كل الحقول مطلوبة" }; // نرجع خطأ
-  } // نهاية الشرط
-  const passwordError = checkPassword(password); // فحص كلمة المرور
-  if (passwordError) return { statusCode: 400, data: passwordError }; // نرجع الخطأ إن وجد
+  const error = (await checkPerson(firstName, lastName, email)) || checkPassword(password); // فحص البيانات
+  if (error) return { statusCode: 400, data: error }; // نرجع الخطأ إن وجد
   if (!USER_ROLES.includes(role)) { // إذا الصلاحية غير معروفة
     return { statusCode: 400, data: "الصلاحية غير صحيحة" }; // نرجع خطأ
   } // نهاية الشرط
-  const cleanEmail = email.trim().toLowerCase(); // توحيد شكل الإيميل
-  const existing = await userModel.findOne({ email: cleanEmail }); // البحث عن الإيميل
-  if (existing) { // إذا مسجل من قبل
-    return { statusCode: 400, data: "هذا الإيميل مسجل من قبل" }; // نرجع خطأ
-  } // نهاية الشرط
   const hash = await bcrypt.hash(password, 10); // تشفير كلمة المرور
-  const user = await userModel.create({ firstName, lastName, email: cleanEmail, password: hash, role }); // حفظ المستخدم
+  const user = await userModel.create({ firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim().toLowerCase(), password: hash, role }); // حفظ المستخدم
   return { statusCode: 201, data: publicUser(user) }; // نرجع بيانات الحساب الجديد
 }; // نهاية إنشاء الحساب
 
@@ -77,7 +80,7 @@ export const login = async ({ email, password }: LoginParams, ip: string) => { /
   } // نهاية الشرط
   clearAttempts(key); // الكلمة صحيحة، نمسح المحاولات
   if (!user.active) return { statusCode: 403, data: "هذا الحساب موقوف، راجع المدير" }; // أوقفه المدير
-  return { statusCode: 200, data: { token: generateJWT(user), user: publicUser(user) } }; // نرجع التوكن وبيانات المستخدم
+  return { statusCode: 200, data: { token: createToken(user), user: publicUser(user) } }; // نرجع التوكن وبيانات المستخدم
 }; // نهاية الدخول
 
 const findUser = async (id: string) => // البحث عن مستخدم
@@ -90,6 +93,20 @@ export const setActive = async (id: string, active: unknown, admin: IUser) => { 
   if (!user) return { statusCode: 404, data: "المستخدم غير موجود" }; // غير موجود
   user.active = active; // الحالة الجديدة
   await user.save(); // حفظ التغيير
+  notifyUser(user._id); // يخرج من أجهزته فورًا عند الإيقاف
+  return { statusCode: 200, data: publicUser(user) }; // نرجع بيانات الحساب
+}; // نهاية الدالة
+
+export const updateUser = async (id: string, { firstName, lastName, email }: Omit<CreateUserParams, "password" | "role">) => { // تعديل اسم مستخدم أو إيميله
+  const user = await findUser(id); // البحث عن المستخدم
+  if (!user) return { statusCode: 404, data: "المستخدم غير موجود" }; // غير موجود
+  const error = await checkPerson(firstName, lastName, email, String(user._id)); // فحص البيانات
+  if (error) return { statusCode: 400, data: error }; // نرجع الخطأ إن وجد
+  user.firstName = firstName.trim(); // الاسم الأول
+  user.lastName = lastName.trim(); // اسم العائلة
+  user.email = email.trim().toLowerCase(); // الإيميل
+  await user.save(); // حفظ التغيير
+  notifyUser(user._id); // يظهر الاسم الجديد في أجهزته
   return { statusCode: 200, data: publicUser(user) }; // نرجع بيانات الحساب
 }; // نهاية الدالة
 
@@ -117,7 +134,7 @@ export const changePassword = async ({ current, password }: { current: string; p
   const error = checkPassword(password); // فحص الكلمة الجديدة
   if (error) return { statusCode: 400, data: error }; // نرجع الخطأ إن وجد
   await savePassword(user, password); // حفظها
-  return { statusCode: 200, data: { token: generateJWT(user), user: publicUser(user) } }; // توكن جديد حتى يبقى داخلًا في هذا الجهاز
+  return { statusCode: 200, data: { token: createToken(user), user: publicUser(user) } }; // توكن جديد حتى يبقى داخلًا في هذا الجهاز
 }; // نهاية الدالة
 
 export const getUsers = async () => { // جلب كل المستخدمين

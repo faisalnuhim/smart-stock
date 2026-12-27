@@ -8,6 +8,7 @@ import productRoute from "./routes/productRoute.js"; // روابط المنتج�
 import saleRoute from "./routes/saleRoute.js"; // روابط البيع
 import stockRoute from "./routes/stockRoute.js"; // روابط المخزون
 import reportRoute from "./routes/reportRoute.js"; // روابط التقارير
+import { startLive } from "./services/live.js"; // التحديث المباشر
 import { ensureAdmin } from "./services/userService.js"; // تجهيز أول مدير
 
 dotenv.config(); // تحميل المتغيرات من .env
@@ -36,6 +37,6 @@ mongoose // نبدأ الاتصال بقاعدة البيانات
   .then(async () => { // إذا نجح الاتصال
     console.log("Mongo connected!"); // رسالة نجاح
     await ensureAdmin(); // التأكد من وجود مدير
-    app.listen(port, () => console.log(`Server on ${port}`)); // تشغيل السيرفر
+    startLive(app.listen(port, () => console.log(`Server on ${port}`))); // تشغيل السيرفر ومعه التحديث المباشر
   }) // نهاية حالة النجاح
   .catch((err) => console.log("Failed to connect!", err)); // إذا فشل الاتصال

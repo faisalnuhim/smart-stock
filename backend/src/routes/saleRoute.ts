@@ -6,7 +6,7 @@ const router = express.Router(); // إنشاء راوتر
 
 router.get("/", validateJWT, async (req, res) => { // سجل الفواتير، للمدير والكاشير
   try { // نحاول التنفيذ
-    const { statusCode, data } = await getSales(req.user, req.query.refunded === "1"); // استدعاء الدالة
+    const { statusCode, data } = await getSales(req.user, req.query); // استدعاء الدالة
     res.status(statusCode).json(data); // إرسال الرد
   } catch (err) { // إذا صار خطأ
     console.log(err); // نطبع السبب في التيرمنال

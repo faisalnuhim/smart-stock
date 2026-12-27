@@ -7,6 +7,7 @@ import Skeleton from "../components/Skeleton"; // هيكل التحميل
 import Notice from "../components/Notice"; // رسالة القائمة الفارغة
 import { apiRequest } from "../services/api"; // دالة الطلبات
 import { rowMotion } from "../constants/motion"; // حركة الصفوف
+import { useLive } from "../context/Live/LiveContext"; // التحديث المباشر
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
 import { useToast } from "../context/Toast/ToastContext"; // رسائل النجاح والخطأ
 import type { Category } from "../types"; // نوع التصنيف
@@ -18,6 +19,7 @@ const CategoriesPage = () => { // صفحة التصنيفات، للمدير ف�
   const [loading, setLoading] = useState(true); // هل التحميل جاري
   const [loadError, setLoadError] = useState(""); // خطأ التحميل
   const [attempt, setAttempt] = useState(0); // رقم محاولة التحميل
+  useLive(["products"], () => setAttempt((current) => current + 1)); // تحديث البيانات إذا تغيرت في أي جهاز
   const [name, setName] = useState(""); // اسم التصنيف الجديد
   const [editing, setEditing] = useState<Category | null>(null); // التصنيف الذي نعدله مع اسمه المكتوب
   const [deleting, setDeleting] = useState<Category | null>(null); // التصنيف الذي نؤكد حذفه
@@ -26,7 +28,7 @@ const CategoriesPage = () => { // صفحة التصنيفات، للمدير ف�
 
   useEffect(() => { // عند فتح الصفحة
     apiRequest<Category[]>("/category", token) // طلب التصنيفات
-      .then(setCategories) // حفظها في الحالة
+      .then((list) => { setCategories(list); setLoadError(""); }) // حفظها في الحالة
       .catch((err: Error) => setLoadError(err.message)) // عرض الخطأ
       .finally(() => setLoading(false)); // انتهى التحميل
   }, [token, attempt]); // يعاد إذا تغير التوكن أو ضغط المستخدم إعادة المحاولة

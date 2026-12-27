@@ -3,6 +3,7 @@ import Notice from "./Notice"; // رسالة القائمة الفارغة
 import Skeleton from "./Skeleton"; // هيكل التحميل
 import { apiRequest } from "../services/api"; // دالة الطلبات
 import { formatDate, formatQuantity } from "../services/format"; // عرض الأرقام والتاريخ
+import { useLive } from "../context/Live/LiveContext"; // التحديث المباشر
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
 import { MOVEMENT_NAMES, UNIT_NAMES, type Movement } from "../types"; // الأنواع المشتركة
 
@@ -12,10 +13,11 @@ const MovementList = ({ productId }: { productId?: string }) => { // سجل ال
   const [loading, setLoading] = useState(true); // هل التحميل جاري
   const [error, setError] = useState(""); // خطأ التحميل
   const [attempt, setAttempt] = useState(0); // رقم محاولة التحميل
+  useLive(["products"], () => setAttempt((current) => current + 1)); // تحديث البيانات إذا تغيرت في أي جهاز
 
   useEffect(() => { // عند فتح السجل
     apiRequest<Movement[]>(productId ? `/stock?product=${productId}` : "/stock", token) // طلب الحركات
-      .then(setMovements) // حفظها في الحالة
+      .then((list) => { setMovements(list); setError(""); }) // حفظها في الحالة
       .catch((err: Error) => setError(err.message)) // عرض الخطأ
       .finally(() => setLoading(false)); // انتهى التحميل
   }, [token, productId, attempt]); // يعاد إذا ضغط المستخدم إعادة المحاولة

@@ -1,10 +1,11 @@
-import { useState } from "react"; // الحالة
+import { useContext, useState } from "react"; // أدوات React
 import { NavLink, Outlet, useLocation } from "react-router-dom"; // أدوات التنقل
 import { AnimatePresence, motion } from "motion/react"; // مكتبة الحركة
 import { ChartColumn, House, KeyRound, LayoutGrid, LogOut, Menu, ReceiptText, ShoppingCart, Tags, Users, Warehouse } from "lucide-react"; // الأيقونات
 import Dialog from "./Dialog"; // النافذة، نستخدمها لقائمة الجوال
 import PasswordForm from "./PasswordForm"; // نموذج كلمة المرور
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
+import { LiveContext } from "../context/Live/LiveContext"; // حالة الاتصال
 import { EASE } from "../constants/motion"; // منحنى الحركة
 
 const Navigation = ({ onNavigate, onPassword }: { onNavigate?: () => void; onPassword: () => void }) => { // الروابط والحساب، للقائمة الجانبية وقائمة الجوال
@@ -32,6 +33,7 @@ const Navigation = ({ onNavigate, onPassword }: { onNavigate?: () => void; onPas
 }; // نهاية المكون
 
 const Layout = () => { // الإطار المشترك لكل الصفحات بعد الدخول
+  const { online } = useContext(LiveContext); // هل التحديث المباشر شغال
   const { pathname } = useLocation(); // الصفحة الحالية
   const [menuOpen, setMenuOpen] = useState(false); // هل قائمة الجوال مفتوحة
   const [passwordOpen, setPasswordOpen] = useState(false); // هل نموذج كلمة المرور مفتوح
@@ -46,6 +48,7 @@ const Layout = () => { // الإطار المشترك لكل الصفحات بع
         {menuOpen && <Dialog key="menu" kind="menu" title="سمارت ستوك" onClose={() => setMenuOpen(false)}><Navigation onNavigate={() => setMenuOpen(false)} onPassword={() => { setMenuOpen(false); setPasswordOpen(true); }} /></Dialog>}
         {passwordOpen && <PasswordForm key="password" onClose={() => setPasswordOpen(false)} />}
       </AnimatePresence>
+      {!online && <p className="offline" role="status">انقطع الاتصال بالسيرفر، والأرقام قد تكون قديمة. نحاول الاتصال من جديد.</p>}
       <motion.main key={pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease: EASE }}> {/* انتقال ناعم مع كل صفحة */}
         <Outlet /> {/* الصفحة الحالية */}
       </motion.main>

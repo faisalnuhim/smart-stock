@@ -7,9 +7,9 @@ import { useAuth, type User } from "../context/Auth/AuthContext"; // بيانا�
 
 const emptyForm = { firstName: "", lastName: "", email: "", password: "", role: "cashier" }; // نموذج فارغ
 
-const UserForm = ({ onSaved, onCancel }: { onSaved: (user: User) => void; onCancel: () => void }) => { // نموذج إضافة حساب
+const UserForm = ({ user, onSaved, onCancel }: { user?: User; onSaved: (user: User) => void; onCancel: () => void }) => { // نموذج إضافة حساب، أو تعديله إذا وصل مستخدم
   const { token } = useAuth(); // أخذ التوكن
-  const [form, setForm] = useState(emptyForm); // بيانات النموذج
+  const [form, setForm] = useState(user ? { ...emptyForm, firstName: user.firstName, lastName: user.lastName, email: user.email } : emptyForm); // بيانات النموذج، تبدأ من المستخدم أو فارغة
   const [errors, setErrors] = useState<Record<string, string>>({}); // رسالة خطأ لكل حقل
   const [saving, setSaving] = useState(false); // هل الحفظ جاري
 
@@ -33,15 +33,15 @@ const UserForm = ({ onSaved, onCancel }: { onSaved: (user: User) => void; onCanc
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => { // عند الضغط على إضافة
     e.preventDefault(); // منع تحديث الصفحة
     const found: Record<string, string> = {}; // الأخطاء الموجودة
-    if (!form.firstName) found.firstName = "اكتب الاسم الأول"; // الاسم ناقص
-    if (!form.lastName) found.lastName = "اكتب اسم العائلة"; // العائلة ناقصة
+    if (!form.firstName.trim()) found.firstName = "اكتب الاسم الأول"; // الاسم ناقص
+    if (!form.lastName.trim()) found.lastName = "اكتب اسم العائلة"; // العائلة ناقصة
     if (!form.email || !e.currentTarget.querySelector<HTMLInputElement>("#email")!.checkValidity()) found.email = "اكتب إيميلًا صحيحًا، مثل name@example.com"; // الإيميل ناقص أو غير صحيح
-    if (form.password.length < 8) found.password = "كلمة المرور 8 أحرف أو أكثر"; // كلمة المرور قصيرة
+    if (!user && form.password.length < 8) found.password = "كلمة المرور 8 أحرف أو أكثر"; // كلمة المرور قصيرة
     showErrors(found); // عرض الأخطاء إن وجدت
     if (Object.keys(found).length > 0) return; // لا نرسل بيانات ناقصة
     setSaving(true); // بدأ الحفظ
     try { // نحاول الحفظ
-      onSaved(await apiRequest<User>("/user", token, "POST", form)); // إرسال الحساب الجديد
+      onSaved(await apiRequest<User>(user ? `/user/${user.id}` : "/user", token, user ? "PUT" : "POST", form)); // تعديل أو إضافة
     } catch (err) { // إذا صار خطأ
       const message = (err as Error).message; // نص الخطأ
       showErrors({ [message.includes("الإيميل") ? "email" : message.includes("كلمة المرور") ? "password" : "form"]: message }); // عرضه بجانب حقله
@@ -50,7 +50,7 @@ const UserForm = ({ onSaved, onCancel }: { onSaved: (user: User) => void; onCanc
   }; // نهاية الدالة
 
   return ( // واجهة النموذج
-    <Dialog kind="panel" title="حساب جديد" onClose={saving ? () => {} : onCancel}>
+    <Dialog kind="panel" title={user ? "تعديل الحساب" : "حساب جديد"} onClose={saving ? () => {} : onCancel}>
       <form onSubmit={handleSubmit} noValidate>
         <div className="form-body">
           <div className="pair">
@@ -58,17 +58,17 @@ const UserForm = ({ onSaved, onCancel }: { onSaved: (user: User) => void; onCanc
             <Field id="lastName" label="اسم العائلة" error={errors.lastName}><input {...bind("lastName")} /></Field>
           </div>
           <Field id="email" label="الإيميل" error={errors.email}><input type="email" dir="ltr" autoComplete="off" {...bind("email")} /></Field>
-          <Field id="password" label="كلمة المرور (8 أحرف أو أكثر)" error={errors.password}><input type="password" dir="ltr" autoComplete="new-password" {...bind("password")} /></Field>
-          <Field id="role" label="الصلاحية">
+          {!user && <Field id="password" label="كلمة المرور (8 أحرف أو أكثر)" error={errors.password}><input type="password" dir="ltr" autoComplete="new-password" {...bind("password")} /></Field>} {/* عند الإضافة فقط، وللتعديل زر المفتاح */}
+          {!user && <Field id="role" label="الصلاحية">
             <select {...bind("role")}> {/* اختيار الصلاحية */}
               <option value="cashier">كاشير</option> {/* كاشير */}
               <option value="admin">مدير</option> {/* مدير */}
             </select>
-          </Field>
+          </Field>}
         </div>
         <footer>
           {errors.form && <p className="error" role="alert">{errors.form}</p>} {/* خطأ عام مثل انقطاع الاتصال */}
-          <button type="submit" className="button primary" disabled={saving}>{saving && <LoaderCircle className="spin" size={18} aria-hidden="true" />}{saving ? "جاري الحفظ" : "إضافة الحساب"}</button> {/* زر الإضافة */}
+          <button type="submit" className="button primary" disabled={saving}>{saving && <LoaderCircle className="spin" size={18} aria-hidden="true" />}{saving ? "جاري الحفظ" : user ? "حفظ التعديل" : "إضافة الحساب"}</button> {/* زر الإضافة */}
           <button type="button" className="button" onClick={onCancel} disabled={saving}>إلغاء</button> {/* زر الإلغاء */}
         </footer>
       </form>

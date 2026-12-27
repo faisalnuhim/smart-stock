@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"; // أدوات React
 import { AnimatePresence, motion } from "motion/react"; // مكتبة الحركة
-import { Banknote, CreditCard, LoaderCircle, Minus, Plus, Search, Trash2 } from "lucide-react"; // الأيقونات
+import { Banknote, CreditCard, LoaderCircle, Minus, Plus, Search, Trash2, X } from "lucide-react"; // الأيقونات
 import Notice from "../components/Notice"; // رسالة القائمة الفارغة
 import ProductImage from "../components/ProductImage"; // صورة المنتج
 import Receipt from "../components/Receipt"; // الفاتورة
@@ -9,10 +9,12 @@ import { apiRequest } from "../services/api"; // دالة الطلبات
 import { formatMoney, formatQuantity, roundMoney } from "../services/format"; // عرض الأرقام
 import { isWhole, newRequestId } from "../services/stock"; // فحص الوحدة ورقم الطلب
 import { EASE } from "../constants/motion"; // منحنى الحركة
+import { useLive } from "../context/Live/LiveContext"; // التحديث المباشر
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
 import { useToast } from "../context/Toast/ToastContext"; // رسائل النجاح والخطأ
 import { UNIT_NAMES, type Payment, type Product, type Sale } from "../types"; // الأنواع المشتركة
 
+const CASHIER_DISCOUNT = 10; // أعلى خصم للكاشير بالنسبة المئوية، والسيرفر يتحقق منه أيضًا
 const MAX_VISIBLE = 60; // أكثر عدد منتجات معروضة، والباقي يظهر بالبحث
 
 interface CartLine { // سطر في السلة
@@ -29,15 +31,18 @@ const lineError = (product: Product, quantity: number) => { // خطأ الكمي
 }; // نهاية الدالة
 
 const PosPage = () => { // شاشة البيع
-  const { token } = useAuth(); // أخذ التوكن
+  const { token, user } = useAuth(); // التوكن والمستخدم
   const showToast = useToast(); // إظهار الرسائل
   const [products, setProducts] = useState<Product[]>([]); // المنتجات
   const [loading, setLoading] = useState(true); // هل التحميل جاري
   const [error, setError] = useState(""); // خطأ التحميل
   const [attempt, setAttempt] = useState(0); // رقم محاولة التحميل
+  useLive(["products"], () => setAttempt((current) => current + 1)); // تحديث البيانات إذا تغيرت في أي جهاز
   const [search, setSearch] = useState(""); // نص البحث
   const [cart, setCart] = useState<CartLine[]>([]); // السلة
   const [payment, setPayment] = useState<Payment>("cash"); // طريقة الدفع
+  const [discountKind, setDiscountKind] = useState<"percent" | "amount">("percent"); // نوع الخصم: نسبة أو مبلغ
+  const [discountText, setDiscountText] = useState<string | null>(null); // قيمة الخصم المكتوبة، أو null إذا الخانة مغلقة
   const [received, setReceived] = useState(""); // المبلغ المستلم
   const [saving, setSaving] = useState(false); // هل الحفظ جاري
   const [sale, setSale] = useState<Sale | null>(null); // الفاتورة بعد البيع
@@ -46,13 +51,17 @@ const PosPage = () => { // شاشة البيع
   const cartPanel = useRef<HTMLElement>(null); // لوحة السلة
 
   useEffect(() => { // عند فتح الصفحة وبعد كل بيع
+    let active = true; // هل الطلب ما زال مطلوبًا
     apiRequest<Product[]>("/product", token) // طلب المنتجات
       .then((list) => { // بعد وصولها
+        if (!active) return; // جاء طلب أحدث
+        setError(""); // مسح الخطأ السابق
         setProducts(list); // حفظها بالكميات والأسعار الجديدة
         setCart((current) => current.filter((line) => list.some((p) => p.id === line.id))); // إزالة ما حذفه المدير
       }) // نهاية النجاح
       .catch((err: Error) => setError(err.message)) // عرض الخطأ
       .finally(() => setLoading(false)); // انتهى التحميل
+    return () => { active = false; }; // نتجاهل الرد القديم
   }, [token, attempt]); // يعاد عند طلب التحديث
 
   const refresh = () => setAttempt((current) => current + 1); // تحديث الكميات والأسعار
@@ -73,14 +82,25 @@ const PosPage = () => { // شاشة البيع
     const problem = lineError(product, quantity); // خطأ الكمية
     return [{ ...line, product, amount: quantity, problem, total: quantity > 0 ? roundMoney(product.price * quantity) : 0 }]; // السطر كاملًا
   }); // نهاية الأسطر
-  const total = roundMoney(lines.reduce((sum, line) => sum + line.total, 0)); // الإجمالي شامل الضريبة
+  const subtotal = roundMoney(lines.reduce((sum, line) => sum + line.total, 0)); // الإجمالي قبل الخصم
+  const discountValue = Number(discountText ?? 0); // قيمة الخصم كرقم
+  const discount = roundMoney(discountKind === "percent" ? (subtotal * discountValue) / 100 : discountValue); // مبلغ الخصم
+  const discountError = discountValue < 0 || discount > subtotal ? "الخصم غير صحيح" // سالب أو أكبر من الإجمالي
+    : user?.role !== "admin" && discount > roundMoney((subtotal * CASHIER_DISCOUNT) / 100) ? `أعلى خصم لك ${CASHIER_DISCOUNT}%` : ""; // تجاوز حد الكاشير
+  const total = discountError ? subtotal : roundMoney(subtotal - discount); // الإجمالي شامل الضريبة بعد الخصم
   const change = roundMoney(Number(received) - total); // الباقي للعميل
   const paid = payment === "card" || (received !== "" && change >= 0); // هل المبلغ كافٍ
-  const ready = lines.length > 0 && lines.every((line) => !line.problem) && paid; // هل البيع جاهز
+  const ready = lines.length > 0 && lines.every((line) => !line.problem) && !discountError && paid; // هل البيع جاهز
 
   const changeCart = (update: (current: CartLine[]) => CartLine[]) => { // تغيير السلة
     requestId.current = newRequestId(); // سلة مختلفة تعني طلبًا جديدًا
     setCart(update); // حفظ التغيير
+  }; // نهاية الدالة
+
+  const changeDiscount = (kind: "percent" | "amount", text: string | null) => { // تغيير الخصم
+    requestId.current = newRequestId(); // إجمالي مختلف يعني طلبًا جديدًا
+    setDiscountKind(kind); // نوعه
+    setDiscountText(text); // قيمته
   }; // نهاية الدالة
 
   const setQuantity = (id: string, quantity: string) => // تغيير كمية منتج
@@ -127,10 +147,12 @@ const PosPage = () => { // شاشة البيع
         items: lines.map((line) => ({ productId: line.id, quantity: line.amount })), // المنتجات والكميات
         payment, // طريقة الدفع
         ...(payment === "cash" ? { received: Number(received) } : {}), // المبلغ المستلم للنقدي
+        ...(discount > 0 ? { discount: { kind: discountKind, value: discountValue } } : {}), // الخصم إن وجد
         expectedTotal: total, // الإجمالي الظاهر
       }; // نهاية البيانات
       setSale(await apiRequest<Sale>("/sale", token, "POST", body)); // حفظ البيع وعرض الفاتورة
       changeCart(() => []); // تفريغ السلة
+      changeDiscount("percent", null); // إلغاء الخصم
       setReceived(""); // تفريغ المبلغ
       setPayment("cash"); // الرجوع للنقدي
       setSearch(""); // تفريغ البحث
@@ -191,6 +213,17 @@ const PosPage = () => { // شاشة البيع
             </AnimatePresence>
           </ul>
           <form className="pay" onSubmit={handleSell} noValidate>
+            {discountText === null ? ( // الخصم مغلق حتى يحتاجه الكاشير
+              <button type="button" className="text-button" onClick={() => changeDiscount("percent", "")} disabled={lines.length === 0}>إضافة خصم</button>
+            ) : (
+              <div className="pay-discount">
+                <label htmlFor="discount">الخصم</label>
+                <input id="discount" type="number" inputMode="decimal" min="0" step="0.01" autoFocus value={discountText} aria-invalid={Boolean(discountError)} onChange={(e) => changeDiscount(discountKind, e.target.value)} />
+                <select aria-label="نوع الخصم" value={discountKind} onChange={(e) => changeDiscount(e.target.value as "percent" | "amount", discountText)}><option value="percent">%</option><option value="amount">ريال</option></select>
+                <button type="button" className="icon-button" onClick={() => changeDiscount("percent", null)} aria-label="إلغاء الخصم" title="إلغاء الخصم"><X size={17} /></button>
+                {discountError ? <p className="error">{discountError}</p> : discount > 0 && <p>خصم {formatMoney(discount)} من {formatMoney(subtotal)}</p>}
+              </div>
+            )}
             <p className="pay-total"><span>الإجمالي<small>شامل الضريبة</small></span><strong>{formatMoney(total)} <small>ريال</small></strong></p>
             <div className="pay-ways" role="group" aria-label="طريقة الدفع"> {/* حسب اختيار العميل */}
               <button type="button" className="button" aria-pressed={payment === "cash"} onClick={() => setPayment("cash")}><Banknote size={18} aria-hidden="true" />نقدي</button>

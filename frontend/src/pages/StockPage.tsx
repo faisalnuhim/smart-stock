@@ -9,6 +9,7 @@ import { apiRequest } from "../services/api"; // دالة الطلبات
 import { formatQuantity } from "../services/format"; // عرض الأرقام
 import { stockLabel } from "../services/stock"; // علامة المخزون
 import { rowMotion } from "../constants/motion"; // حركة الصفوف
+import { useLive } from "../context/Live/LiveContext"; // التحديث المباشر
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
 import { useToast } from "../context/Toast/ToastContext"; // رسائل النجاح والخطأ
 import { UNIT_NAMES, type Product } from "../types"; // الأنواع المشتركة
@@ -20,6 +21,7 @@ const StockPage = () => { // صفحة المخزون، للمدير فقط
   const [loading, setLoading] = useState(true); // هل التحميل جاري
   const [error, setError] = useState(""); // خطأ التحميل
   const [attempt, setAttempt] = useState(0); // رقم محاولة التحميل
+  useLive(["products"], () => setAttempt((current) => current + 1)); // تحديث البيانات إذا تغيرت في أي جهاز
   const [search, setSearch] = useState(""); // نص البحث
   const [lowOnly, setLowOnly] = useState(false); // عرض المخزون المنخفض فقط
   const [form, setForm] = useState<{ kind: "add" | "correct"; product: Product } | null>(null); // النموذج المفتوح
@@ -27,7 +29,7 @@ const StockPage = () => { // صفحة المخزون، للمدير فقط
 
   useEffect(() => { // عند فتح الصفحة
     apiRequest<Product[]>("/product", token) // طلب المنتجات
-      .then(setProducts) // حفظها في الحالة
+      .then((list) => { setProducts(list); setError(""); }) // حفظها في الحالة
       .catch((err: Error) => setError(err.message)) // عرض الخطأ
       .finally(() => setLoading(false)); // انتهى التحميل
   }, [token, attempt]); // يعاد إذا ضغط المستخدم إعادة المحاولة
@@ -103,7 +105,7 @@ const StockPage = () => { // صفحة المخزون، للمدير فقط
         </table>
       )}
 
-      <AnimatePresence>{form && <StockForm kind={form.kind} product={form.product} onSaved={(quantity) => handleSaved(form.product.id, quantity)} onCancel={() => setForm(null)} />}</AnimatePresence>
+      <AnimatePresence>{form && <StockForm kind={form.kind} product={products.find((p) => p.id === form.product.id) ?? form.product} onSaved={(quantity) => handleSaved(form.product.id, quantity)} onCancel={() => setForm(null)} />}</AnimatePresence>
     </>
   ); // نهاية الواجهة
 }; // نهاية المكون

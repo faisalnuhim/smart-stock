@@ -30,7 +30,8 @@ export interface SaleItem { // سطر في الفاتورة
   unit: Unit; // وحدة البيع
   price: number; // السعر شامل الضريبة
   quantity: number; // الكمية
-  total: number; // إجمالي السطر
+  gross: number; // إجمالي السطر قبل الخصم
+  total: number; // إجمالي السطر بعد الخصم
   returned: number; // الكمية التي رجعت منه
 } // نهاية الواجهة
 
@@ -47,6 +48,7 @@ export interface Sale { // بيانات الفاتورة
   number: number; // رقم الفاتورة
   cashierName: string; // البائع
   items: SaleItem[]; // المنتجات
+  discount: number; // الخصم
   net: number; // قبل الضريبة
   vat: number; // الضريبة
   vatRate: number; // نسبة الضريبة
@@ -77,7 +79,8 @@ export interface Movement { // حركة في المخزون
 export interface Report { // تقرير فترة
   count: number; // عدد الفواتير
   average: number; // متوسط الفاتورة
-  sales: number; // المبيعات قبل المرتجعات
+  sales: number; // المبيعات بعد الخصم وقبل المرتجعات
+  discounts: number; // الخصومات
   refunds: number; // المرتجعات
   net: number; // صافي المبيعات
   vat: number; // الضريبة

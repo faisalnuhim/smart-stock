@@ -9,9 +9,12 @@ import Skeleton from "../components/Skeleton"; // هيكل التحميل
 import { apiRequest } from "../services/api"; // دالة الطلبات
 import { formatDate, formatMoney } from "../services/format"; // عرض الأرقام والتاريخ
 import { rowMotion } from "../constants/motion"; // حركة الصفوف
+import { useLive } from "../context/Live/LiveContext"; // التحديث المباشر
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
 import { useToast } from "../context/Toast/ToastContext"; // رسائل النجاح والخطأ
 import { PAYMENT_NAMES, type Sale } from "../types"; // الأنواع المشتركة
+
+const PAGE = 200; // عدد الفواتير في كل مرة
 
 const refundLabel = (sale: Sale) => { // علامة الإرجاع
   if (sale.refunds.length === 0) return ""; // لم يرجع شيء
@@ -27,6 +30,10 @@ const SalesPage = () => { // سجل الفواتير: المدير يرى الك
   const [loading, setLoading] = useState(true); // هل التحميل جاري
   const [error, setError] = useState(""); // خطأ التحميل
   const [attempt, setAttempt] = useState(0); // رقم محاولة التحميل
+  const [from, setFrom] = useState(""); // من يوم، أو فارغ
+  const [to, setTo] = useState(""); // إلى يوم، أو فارغ
+  const [limit, setLimit] = useState(PAGE); // عدد الفواتير المطلوبة
+  useLive(["sales"], () => setAttempt((current) => current + 1)); // تحديث القائمة مع كل بيع في أي جهاز
   const [opened, setOpened] = useState<Sale | null>(null); // الفاتورة المفتوحة
   const [refunding, setRefunding] = useState<Sale | null>(null); // الفاتورة التي نرجع منها
   const [refundedOnly, setRefundedOnly] = useState(false); // عرض المرتجعات فقط
@@ -34,12 +41,13 @@ const SalesPage = () => { // سجل الفواتير: المدير يرى الك
 
   useEffect(() => { // عند فتح الصفحة
     let active = true; // هل الطلب ما زال مطلوبًا
-    apiRequest<Sale[]>(refundedOnly ? "/sale?refunded=1" : "/sale", token) // طلب الفواتير
-      .then((list) => { if (active) setSales(list); }) // حفظها في الحالة
-      .catch((err: Error) => setError(err.message)) // عرض الخطأ
+    const query = new URLSearchParams({ limit: String(limit), ...(refundedOnly ? { refunded: "1" } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) }); // شروط العرض
+    apiRequest<Sale[]>(`/sale?${query}`, token) // طلب الفواتير
+      .then((list) => { if (active) { setSales(list); setError(""); } }) // حفظها في الحالة
+      .catch((err: Error) => { if (active) setError(err.message); }) // عرض الخطأ
       .finally(() => setLoading(false)); // انتهى التحميل
     return () => { active = false; }; // نتجاهل الرد القديم إذا تغيرت التصفية
-  }, [token, attempt, refundedOnly]); // يعاد إذا تغير التوكن أو ضغط المستخدم إعادة المحاولة
+  }, [token, attempt, refundedOnly, from, to, limit]); // يعاد إذا تغير التوكن أو ضغط المستخدم إعادة المحاولة
 
   const retry = () => { // إعادة التحميل بعد الخطأ
     setError(""); // مسح الخطأ
@@ -69,7 +77,7 @@ const SalesPage = () => { // سجل الفواتير: المدير يرى الك
     <div className="medium"> {/* الحاوية */}
       <header className="page-head">
         <h1>الفواتير</h1>
-        {sales.length > 0 && <span>{sales.length < 200 ? sales.length : "آخر 200"}</span>}
+        {sales.length > 0 && <span>{sales.length < limit ? sales.length : `آخر ${limit}`}</span>}
         <button className="button primary" onClick={() => navigate("/pos")}><Plus size={18} aria-hidden="true" />بيع جديد</button>
       </header>
 
@@ -79,11 +87,16 @@ const SalesPage = () => { // سجل الفواتير: المدير يرى الك
           <button type="submit" className="button">فتح</button>
         </form>
         <button className="button" aria-pressed={refundedOnly} onClick={() => setRefundedOnly(!refundedOnly)}>المرتجعات فقط</button>
+        <div className="dates"> {/* الفترة */}
+          <label className="date">من<input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label className="date">إلى<input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
+          {(from || to) && <button className="button" onClick={() => { setFrom(""); setTo(""); }}>كل التواريخ</button>}
+        </div>
       </div>
 
       {loading && <Skeleton />} {/* أثناء التحميل */}
       {error && <Notice text={error} action="إعادة المحاولة" onAction={retry} />} {/* خطأ التحميل */}
-      {!loading && !error && sales.length === 0 && <Notice text={refundedOnly ? "لا توجد فواتير مرتجعة" : "لا توجد فواتير"} />}
+      {!loading && !error && sales.length === 0 && <Notice text={from || to ? "لا توجد فواتير في هذه الفترة" : refundedOnly ? "لا توجد فواتير مرتجعة" : "لا توجد فواتير"} />}
 
       {sales.length > 0 && ( // جدول الفواتير
         <table className="sales">
@@ -102,6 +115,8 @@ const SalesPage = () => { // سجل الفواتير: المدير يرى الك
           </tbody>
         </table>
       )}
+
+      {sales.length === limit && <button className="button load-more" onClick={() => setLimit(limit + PAGE)}>عرض فواتير أقدم</button>} {/* إذا بقي المزيد */}
 
       <AnimatePresence> {/* النوافذ */}
         {opened && <Receipt key="receipt" sale={opened} closeText="إغلاق" onClose={() => setOpened(null)} onRefund={() => { setRefunding(opened); setOpened(null); }} />}
