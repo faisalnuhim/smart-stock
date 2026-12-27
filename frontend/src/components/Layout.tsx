@@ -1,0 +1,48 @@
+import { useState } from "react"; // الحالة
+import { NavLink, Outlet, useLocation } from "react-router-dom"; // أدوات التنقل
+import { AnimatePresence, motion } from "motion/react"; // مكتبة الحركة
+import { House, LayoutGrid, LogOut, Menu, Tags, Users } from "lucide-react"; // الأيقونات
+import Dialog from "./Dialog"; // النافذة، نستخدمها لقائمة الجوال
+import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
+import { EASE } from "../constants/motion"; // منحنى الحركة
+
+const Navigation = ({ onNavigate }: { onNavigate?: () => void }) => { // الروابط والحساب، للقائمة الجانبية وقائمة الجوال
+  const { user, logout } = useAuth(); // المستخدم ودالة الخروج
+  const isAdmin = user?.role === "admin"; // هل هو مدير
+  return ( // واجهة القائمة
+    <>
+      <nav aria-label="التنقل الرئيسي">
+        <NavLink to="/" onClick={onNavigate}><House size={20} aria-hidden="true" />الرئيسية</NavLink> {/* يظهر للجميع */}
+        <NavLink to="/products" onClick={onNavigate}><LayoutGrid size={20} aria-hidden="true" />المنتجات</NavLink> {/* يظهر للجميع */}
+        {isAdmin && <NavLink to="/categories" onClick={onNavigate}><Tags size={20} aria-hidden="true" />التصنيفات</NavLink>} {/* يظهر للمدير فقط */}
+        {isAdmin && <NavLink to="/users" onClick={onNavigate}><Users size={20} aria-hidden="true" />المستخدمون</NavLink>} {/* يظهر للمدير فقط */}
+      </nav>
+      <div className="account"> {/* المستخدم وزر الخروج */}
+        <div><strong>{user?.firstName} {user?.lastName}</strong><span>{isAdmin ? "مدير" : "كاشير"}</span></div>
+        <button className="icon-button" onClick={logout} aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut size={18} /></button>
+      </div>
+    </>
+  ); // نهاية الواجهة
+}; // نهاية المكون
+
+const Layout = () => { // الإطار المشترك لكل الصفحات بعد الدخول
+  const { pathname } = useLocation(); // الصفحة الحالية
+  const [menuOpen, setMenuOpen] = useState(false); // هل قائمة الجوال مفتوحة
+  return ( // واجهة الإطار
+    <div className="layout">
+      <aside className="sidebar"><p className="brand">سمارت ستوك</p><Navigation /></aside> {/* القائمة الجانبية */}
+      <div className="topbar"> {/* شريط الجوال */}
+        <button className="icon-button" onClick={() => setMenuOpen(true)} aria-label="فتح القائمة"><Menu size={22} /></button>
+        <p className="brand">سمارت ستوك</p>
+      </div>
+      <AnimatePresence>
+        {menuOpen && <Dialog kind="menu" title="سمارت ستوك" onClose={() => setMenuOpen(false)}><Navigation onNavigate={() => setMenuOpen(false)} /></Dialog>}
+      </AnimatePresence>
+      <motion.main key={pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease: EASE }}> {/* انتقال ناعم مع كل صفحة */}
+        <Outlet /> {/* الصفحة الحالية */}
+      </motion.main>
+    </div>
+  ); // نهاية الواجهة
+}; // نهاية المكون
+
+export default Layout; // تصدير المكون

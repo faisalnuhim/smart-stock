@@ -1,4 +1,7 @@
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"; // أدوات React
+import { useState, type ChangeEvent, type FormEvent } from "react"; // أدوات React
+import { ImagePlus, LoaderCircle } from "lucide-react"; // الأيقونات
+import Dialog from "./Dialog"; // اللوحة المنزلقة
+import Field from "./Field"; // الحقل مع خطئه
 import { apiRequest } from "../services/api"; // دالة الطلبات
 import { shrinkImage } from "../services/image"; // تصغير الصورة
 import { BASE_URL } from "../constants/baseUrl"; // رابط الباك اند
@@ -12,9 +15,12 @@ interface Props { // ما يستقبله النموذج
   onCancel: () => void; // تنفذ عند الإلغاء
 } // نهاية الواجهة
 
-const Field = ({ label, children }: { label: string; children: ReactNode }) => ( // حقل مع عنوانه
-  <label style={{ display: "flex", flexDirection: "column", gap: 4, textAlign: "start" }}>{label}{children}</label>
-); // نهاية المكون
+type Errors = Record<string, string>; // رسالة خطأ لكل حقل
+
+const SERVER_ERRORS = [ // كلمات رسائل السيرفر، لنعرض كل رسالة بجانب حقلها
+  ["الباركود", "barcode"], ["اسم", "name"], ["الاسم", "name"], ["المواصفات", "specs"], ["تصنيف", "categoryId"], // النصوص
+  ["سعر الشراء", "cost"], ["سعر البيع", "price"], ["الكمية", "quantity"], ["حد التنبيه", "minQuantity"], ["الصورة", "image"], // الأرقام والصورة
+]; // نهاية القائمة
 
 const ProductForm = ({ product, categories, onSaved, onCancel }: Props) => { // نموذج إضافة منتج أو تعديله
   const { token } = useAuth(); // أخذ التوكن
@@ -30,34 +36,62 @@ const ProductForm = ({ product, categories, onSaved, onCancel }: Props) => { // 
     minQuantity: String(product?.minQuantity ?? "0"), // حد التنبيه
   }); // نهاية البيانات
   const [image, setImage] = useState<string>(); // صورة جديدة، أو فارغ للحذف، أو undefined بدون تغيير
-  const [error, setError] = useState(""); // رسالة الخطأ
+  const [errors, setErrors] = useState<Errors>({}); // الأخطاء
   const [saving, setSaving] = useState(false); // هل الحفظ جاري
 
   const oldImage = product?.imageUrl ? `${BASE_URL}${product.imageUrl}` : ""; // الصورة المحفوظة
   const preview = image ?? oldImage; // الصورة المعروضة
-  const step = form.unit === "piece" || form.unit === "box" ? "1" : "0.001"; // الكسور للكيلو والمتر فقط
+  const whole = form.unit === "piece" || form.unit === "box"; // القطعة والعلبة بدون كسور
+  const step = whole ? "1" : "0.001"; // الكسور للكيلو والمتر فقط
+  const title = product ? "تعديل المنتج" : "منتج جديد"; // العنوان
 
   const bind = (field: keyof typeof form) => ({ // ربط الحقل بالحالة
+    id: field, // رقم الحقل
     value: form[field], // القيمة الحالية
-    onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => // عند الكتابة
-      setForm((current) => ({ ...current, [field]: e.target.value })), // تحديث الحقل فقط
+    "aria-invalid": Boolean(errors[field]), // هل فيه خطأ
+    "aria-describedby": errors[field] ? `${field}-error` : undefined, // ربطه برسالة الخطأ
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { // عند الكتابة
+      setForm((current) => ({ ...current, [field]: e.target.value })); // تحديث الحقل فقط
+      setErrors((current) => ({ ...current, [field]: "", form: "" })); // إخفاء خطئه
+    }, // نهاية الكتابة
   }); // نهاية الدالة
+
+  const showErrors = (found: Errors) => { // عرض الأخطاء والانتقال إلى أولها
+    setErrors(found); // حفظ الأخطاء
+    const first = Object.keys(form).find((field) => found[field]); // أول حقل فيه خطأ
+    if (first) document.getElementById(first)?.focus(); // الانتقال إليه
+  }; // نهاية الدالة
+
+  const checkForm = () => { // فحص الحقول قبل الإرسال
+    const found: Errors = {}; // الأخطاء الموجودة
+    if (!form.name.trim()) found.name = "اكتب اسم المنتج"; // الاسم ناقص
+    if (!form.categoryId) found.categoryId = "اختر التصنيف"; // التصنيف ناقص
+    for (const field of ["cost", "price", "quantity", "minQuantity"] as const) { // الحقول الرقمية
+      const value = Number(form[field]); // تحويل النص إلى رقم
+      const isStock = field === "quantity" || field === "minQuantity"; // هل هو حقل كمية
+      if (form[field] === "" || value < 0) found[field] = "اكتب رقمًا، صفر أو أكثر"; // ناقص أو سالب
+      else if (isStock && whole && !Number.isInteger(value)) found[field] = "بدون كسور مع القطعة والعلبة"; // كسر غير مسموح
+    } // نهاية الفحص
+    return found; // نرجع الأخطاء
+  }; // نهاية الدالة
 
   const handleImage = async (e: ChangeEvent<HTMLInputElement>) => { // عند اختيار صورة
     const file = e.target.files?.[0]; // أول ملف
     e.target.value = ""; // يسمح باختيار نفس الملف مرة ثانية
     if (!file) return; // لم يختر شيئًا
-    setError(""); // مسح الخطأ السابق
     try { // نحاول القراءة
       setImage(await shrinkImage(file)); // حفظ الصورة المصغرة
+      setErrors((current) => ({ ...current, image: "" })); // مسح الخطأ السابق
     } catch (err) { // إذا صار خطأ
-      setError((err as Error).message); // عرض الخطأ
+      setErrors((current) => ({ ...current, image: (err as Error).message })); // عرض الخطأ
     } // نهاية المحاولة
   }; // نهاية الدالة
 
   const handleSubmit = async (e: FormEvent) => { // عند الضغط على حفظ
     e.preventDefault(); // منع تحديث الصفحة
-    setError(""); // مسح الخطأ السابق
+    const found = checkForm(); // فحص الحقول
+    showErrors(found); // عرض الأخطاء إن وجدت
+    if (Object.keys(found).length > 0) return; // لا نرسل بيانات ناقصة
     setSaving(true); // بدأ الحفظ
     try { // نحاول الحفظ
       const body = { // البيانات المرسلة
@@ -70,44 +104,54 @@ const ProductForm = ({ product, categories, onSaved, onCancel }: Props) => { // 
       }; // نهاية البيانات
       onSaved(await apiRequest<Product>(product ? `/product/${product.id}` : "/product", token, product ? "PUT" : "POST", body)); // تعديل أو إضافة
     } catch (err) { // إذا صار خطأ
-      setError((err as Error).message); // عرض الخطأ
+      const message = (err as Error).message; // نص الخطأ
+      const field = SERVER_ERRORS.find(([word]) => message.includes(word))?.[1] ?? "form"; // الحقل المقصود، أو أسفل النموذج
+      showErrors({ [field]: message }); // عرض الخطأ بجانب حقله
       setSaving(false); // السماح بالمحاولة مرة ثانية
     } // نهاية المحاولة
   }; // نهاية الدالة
 
   return ( // واجهة النموذج
-    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 400, margin: "24px auto" }}>
-      <h2>{product ? "تعديل المنتج" : "منتج جديد"}</h2> {/* العنوان */}
-      <Field label="اسم المنتج"><input {...bind("name")} maxLength={100} required /></Field>
-      <Field label="المواصفات (اختياري)"><input {...bind("specs")} maxLength={100} placeholder="المقاس أو اللون أو الموديل" /></Field>
-      <Field label="التصنيف">
-        <select {...bind("categoryId")} required>
-          <option value="" disabled>اختر التصنيف</option>
-          {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-        </select>
-      </Field>
-      <Field label="الباركود (اختياري)"><input {...bind("barcode")} maxLength={50} /></Field>
-      <Field label="وحدة البيع">
-        <select {...bind("unit")}>
-          {Object.entries(UNIT_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </Field>
-      <Field label="سعر الشراء"><input type="number" min="0" step="0.01" {...bind("cost")} required /></Field>
-      <Field label="سعر البيع"><input type="number" min="0" step="0.01" {...bind("price")} required /></Field>
-      <Field label="الكمية"><input type="number" min="0" step={step} {...bind("quantity")} required /></Field>
-      <Field label="حد التنبيه"><input type="number" min="0" step={step} {...bind("minQuantity")} required /></Field>
-      <Field label="الصورة (اختياري)"><input type="file" accept="image/*" onChange={handleImage} /></Field>
-      {preview && ( // إذا فيه صورة نعرضها مع زر الحذف
-        <div>
-          <img src={preview} alt="صورة المنتج" style={{ width: 120, height: 120, objectFit: "contain", background: "white" }} />
-          <br />
-          <button type="button" onClick={() => setImage("")}>حذف الصورة</button>
+    <Dialog kind="panel" title={title} onClose={saving ? () => {} : onCancel}>
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="form-body">
+          <Field id="name" label="اسم المنتج" error={errors.name}><input data-focus {...bind("name")} maxLength={100} /></Field>
+          <Field id="specs" label="المواصفات (اختياري)" error={errors.specs}><input {...bind("specs")} maxLength={100} placeholder="المقاس أو اللون أو الموديل" /></Field>
+          <div className="pair"> {/* حقلان في كل سطر */}
+            <Field id="categoryId" label="التصنيف" error={errors.categoryId}>
+              <select {...bind("categoryId")}>
+                <option value="" disabled>اختر التصنيف</option>
+                {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+              </select>
+            </Field>
+            <Field id="unit" label="وحدة البيع">
+              <select {...bind("unit")}>
+                {Object.entries(UNIT_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </Field>
+            <Field id="cost" label="سعر الشراء (ريال)" error={errors.cost}><input type="number" inputMode="decimal" min="0" step="0.01" {...bind("cost")} /></Field>
+            <Field id="price" label="سعر البيع (ريال)" error={errors.price}><input type="number" inputMode="decimal" min="0" step="0.01" {...bind("price")} /></Field>
+            <Field id="quantity" label="الكمية" error={errors.quantity}><input type="number" inputMode="decimal" min="0" step={step} {...bind("quantity")} /></Field>
+            <Field id="minQuantity" label="حد التنبيه" error={errors.minQuantity}><input type="number" inputMode="decimal" min="0" step={step} {...bind("minQuantity")} /></Field>
+          </div>
+          <Field id="barcode" label="الباركود (اختياري)" error={errors.barcode}><input {...bind("barcode")} dir="ltr" maxLength={50} /></Field>
+          <div className="field">
+            <span>الصورة (اختياري)</span>
+            <div className="upload">
+              {preview && <img src={preview} alt="صورة المنتج" />} {/* إذا فيه صورة نعرضها */}
+              <label className="button"><ImagePlus size={18} aria-hidden="true" />{preview ? "تغيير الصورة" : "اختيار صورة"}<input type="file" accept="image/*" onChange={handleImage} /></label>
+              {preview && <button type="button" className="button" onClick={() => setImage("")}>حذف الصورة</button>}
+            </div>
+            {errors.image && <p className="error" role="alert">{errors.image}</p>}
+          </div>
         </div>
-      )}
-      {error && <p style={{ color: "tomato" }}>{error}</p>} {/* عرض الخطأ إن وجد */}
-      <button type="submit" disabled={saving}>{saving ? "جاري الحفظ..." : "حفظ"}</button> {/* زر الحفظ */}
-      <button type="button" onClick={onCancel}>إلغاء</button> {/* زر الإلغاء */}
-    </form>
+        <footer>
+          {errors.form && <p className="error" role="alert">{errors.form}</p>} {/* خطأ عام مثل انقطاع الاتصال */}
+          <button type="submit" className="button primary" disabled={saving}>{saving && <LoaderCircle className="spin" size={18} aria-hidden="true" />}{saving ? "جاري الحفظ" : "حفظ المنتج"}</button> {/* زر الحفظ */}
+          <button type="button" className="button" onClick={onCancel} disabled={saving}>إلغاء</button> {/* زر الإلغاء */}
+        </footer>
+      </form>
+    </Dialog>
   ); // نهاية الواجهة
 }; // نهاية المكون
 

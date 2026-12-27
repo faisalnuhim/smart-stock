@@ -1,75 +1,71 @@
-import { useEffect, useState, type FormEvent } from "react"; // أدوات React
-import { Link } from "react-router-dom"; // روابط التنقل
+import { useEffect, useState } from "react"; // أدوات React
+import { AnimatePresence, motion } from "motion/react"; // مكتبة الحركة
+import { Plus } from "lucide-react"; // أيقونة الإضافة
+import UserForm from "../components/UserForm"; // نموذج الحساب
+import Skeleton from "../components/Skeleton"; // هيكل التحميل
+import Notice from "../components/Notice"; // رسالة الخطأ
 import { apiRequest } from "../services/api"; // دالة الطلبات
+import { rowMotion } from "../constants/motion"; // حركة الصفوف
 import { useAuth, type User } from "../context/Auth/AuthContext"; // بيانات الدخول ونوع المستخدم
-
-const emptyForm = { firstName: "", lastName: "", email: "", password: "", role: "cashier" }; // نموذج فارغ
+import { useToast } from "../context/Toast/ToastContext"; // رسائل النجاح والخطأ
 
 const UsersPage = () => { // صفحة المستخدمين، للمدير فقط
   const { token } = useAuth(); // أخذ التوكن
+  const showToast = useToast(); // إظهار الرسائل
   const [users, setUsers] = useState<User[]>([]); // قائمة المستخدمين
-  const [form, setForm] = useState(emptyForm); // بيانات النموذج
-  const [error, setError] = useState(""); // رسالة الخطأ
-  const [message, setMessage] = useState(""); // رسالة النجاح
-  const [saving, setSaving] = useState(false); // هل الحفظ جاري
+  const [loading, setLoading] = useState(true); // هل التحميل جاري
+  const [error, setError] = useState(""); // خطأ التحميل
+  const [attempt, setAttempt] = useState(0); // رقم محاولة التحميل
+  const [adding, setAdding] = useState(false); // هل نموذج الإضافة مفتوح
 
   useEffect(() => { // عند فتح الصفحة
     apiRequest<User[]>("/user", token) // طلب المستخدمين
       .then(setUsers) // حفظهم في الحالة
-      .catch((err: Error) => setError(err.message)); // عرض الخطأ
-  }, [token]); // يعاد فقط إذا تغير التوكن
+      .catch((err: Error) => setError(err.message)) // عرض الخطأ
+      .finally(() => setLoading(false)); // انتهى التحميل
+  }, [token, attempt]); // يعاد إذا تغير التوكن أو ضغط المستخدم إعادة المحاولة
 
-  const change = (field: keyof typeof emptyForm, value: string) => // تحديث حقل واحد
-    setForm((current) => ({ ...current, [field]: value })); // مع بقاء باقي الحقول
+  const retry = () => { // إعادة التحميل بعد الخطأ
+    setError(""); // مسح الخطأ
+    setLoading(true); // إظهار هيكل التحميل
+    setAttempt((current) => current + 1); // محاولة جديدة
+  }; // نهاية الدالة
 
-  const handleSubmit = async (e: FormEvent) => { // عند الضغط على إضافة
-    e.preventDefault(); // منع تحديث الصفحة
-    setError(""); // مسح الخطأ السابق
-    setMessage(""); // مسح النجاح السابق
-    setSaving(true); // بدأ الحفظ
-    try { // نحاول الحفظ
-      const created = await apiRequest<User>("/user", token, "POST", form); // إرسال الحساب الجديد
-      setUsers((current) => [...current, created]); // إضافته للقائمة
-      setForm(emptyForm); // تفريغ النموذج
-      setMessage("تمت إضافة الحساب"); // رسالة نجاح
-    } catch (err) { // إذا صار خطأ
-      setError((err as Error).message); // عرض الخطأ
-    } finally { // في كل الحالات
-      setSaving(false); // انتهى الحفظ
-    } // نهاية المحاولة
+  const handleSaved = (created: User) => { // بعد إضافة الحساب
+    setUsers((current) => [...current, created]); // إضافته للقائمة
+    setAdding(false); // إغلاق النموذج
+    showToast("تمت إضافة الحساب"); // رسالة نجاح
   }; // نهاية الدالة
 
   return ( // واجهة الصفحة
-    <div style={{ maxWidth: 640, margin: "0 auto", padding: 16 }}> {/* الحاوية */}
-      <h1>المستخدمون</h1> {/* العنوان */}
-      <Link to="/">الرجوع للرئيسية</Link> {/* رابط الرجوع */}
+    <div className="medium"> {/* الحاوية */}
+      <header className="page-head">
+        <h1>المستخدمون</h1>
+        {!loading && !error && <span>{users.length}</span>}
+        <button className="button primary" onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" />إضافة حساب</button> {/* زر الإضافة */}
+      </header>
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 320, margin: "24px auto" }}>
-        <input placeholder="الاسم الأول" value={form.firstName} onChange={(e) => change("firstName", e.target.value)} required />
-        <input placeholder="اسم العائلة" value={form.lastName} onChange={(e) => change("lastName", e.target.value)} required />
-        <input type="email" placeholder="الإيميل" value={form.email} onChange={(e) => change("email", e.target.value)} required />
-        <input type="password" placeholder="كلمة المرور (8 أحرف أو أكثر)" minLength={8} autoComplete="new-password" value={form.password} onChange={(e) => change("password", e.target.value)} required />
-        <select aria-label="الصلاحية" value={form.role} onChange={(e) => change("role", e.target.value)}> {/* اختيار الصلاحية */}
-          <option value="cashier">كاشير</option> {/* كاشير */}
-          <option value="admin">مدير</option> {/* مدير */}
-        </select> {/* نهاية الاختيار */}
-        <button type="submit" disabled={saving}>{saving ? "جاري الحفظ..." : "إضافة حساب"}</button> {/* زر الإضافة */}
-        {error && <p style={{ color: "tomato" }}>{error}</p>} {/* عرض الخطأ إن وجد */}
-        {message && <p style={{ color: "lightgreen" }}>{message}</p>} {/* عرض النجاح إن وجد */}
-      </form>
+      {loading && <Skeleton />} {/* أثناء التحميل */}
+      {error && <Notice text={error} action="إعادة المحاولة" onAction={retry} />} {/* خطأ التحميل */}
 
-      <table style={{ width: "100%" }}> {/* جدول المستخدمين */}
-        <thead><tr><th>الاسم</th><th>الإيميل</th><th>الصلاحية</th></tr></thead>
-        <tbody>
-          {users.map((user) => ( // صف لكل مستخدم
-            <tr key={user.id}>
-              <td>{user.firstName} {user.lastName}</td>
-              <td>{user.email}</td>
-              <td>{user.role === "admin" ? "مدير" : "كاشير"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table> {/* نهاية الجدول */}
+      {users.length > 0 && ( // جدول المستخدمين
+        <table className="users">
+          <thead><tr><th>الاسم</th><th>الإيميل</th><th>الصلاحية</th></tr></thead>
+          <tbody>
+            <AnimatePresence>
+              {users.map((user, index) => ( // صف لكل مستخدم
+                <motion.tr key={user.id} {...rowMotion(index, true)}>
+                  <td className="name"><strong>{user.firstName} {user.lastName}</strong></td>
+                  <td className="email"><bdi>{user.email}</bdi></td>
+                  <td className="role">{user.role === "admin" ? "مدير" : "كاشير"}</td>
+                </motion.tr>
+              ))}
+            </AnimatePresence>
+          </tbody>
+        </table>
+      )}
+
+      <AnimatePresence>{adding && <UserForm onSaved={handleSaved} onCancel={() => setAdding(false)} />}</AnimatePresence>
     </div> // نهاية الحاوية
   ); // نهاية الواجهة
 }; // نهاية المكون
