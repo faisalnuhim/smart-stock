@@ -1,5 +1,6 @@
 import mongoose from "mongoose"; // لفحص الرقم المعرف
 import { categoryModel, type ICategory } from "../models/categoryModel.js"; // نموذج التصنيف
+import { productModel } from "../models/productModel.js"; // نموذج المنتج
 
 const MAX_NAME = 50; // أقصى طول لاسم التصنيف
 
@@ -39,6 +40,9 @@ export const updateCategory = async (id: string, name: string) => { // تعدي�
 }; // نهاية الدالة
 
 export const deleteCategory = async (id: string) => { // حذف تصنيف
+  if (mongoose.isValidObjectId(id) && (await productModel.exists({ category: id }))) { // إذا فيه منتجات تابعة له
+    return { statusCode: 400, data: "لا يمكن حذف التصنيف لأن فيه منتجات" }; // نرفض الحذف
+  } // نهاية الشرط
   const category = mongoose.isValidObjectId(id) ? await categoryModel.findByIdAndDelete(id) : null; // البحث والحذف
   if (!category) return { statusCode: 404, data: "التصنيف غير موجود" }; // غير موجود
   return { statusCode: 200, data: publicCategory(category) }; // نرجع التصنيف المحذوف

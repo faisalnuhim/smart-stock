@@ -6,6 +6,7 @@ import LoginPage from "./pages/LoginPage"; // صفحة الدخول
 import HomePage from "./pages/HomePage"; // الصفحة الرئيسية
 import UsersPage from "./pages/UsersPage"; // صفحة المستخدمين
 import CategoriesPage from "./pages/CategoriesPage"; // صفحة التصنيفات
+import ProductsPage from "./pages/ProductsPage"; // صفحة المنتجات
 
 const App = () => ( // المكون الرئيسي
   <AuthProvider> {/* كل التطبيق يقدر يوصل للتوكن */}
@@ -14,6 +15,7 @@ const App = () => ( // المكون الرئيسي
         <Route path="/login" element={<LoginPage />} /> {/* مسار الدخول */}
         <Route element={<ProtectedRoute />}> {/* مسارات محمية */}
           <Route path="/" element={<HomePage />} /> {/* الرئيسية */}
+          <Route path="/products" element={<ProductsPage />} /> {/* المنتجات، للمدير والكاشير */}
           <Route element={<AdminRoute />}> {/* مسارات المدير فقط */}
             <Route path="/users" element={<UsersPage />} /> {/* المستخدمون */}
             <Route path="/categories" element={<CategoriesPage />} /> {/* التصنيفات */}
