@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"; // روابط التنقل
 import { motion } from "motion/react"; // مكتبة الحركة
-import { ChevronLeft, LayoutGrid, ReceiptText, ShoppingCart, Tags, Users } from "lucide-react"; // الأيقونات
+import { ChevronLeft, LayoutGrid, ReceiptText, ShoppingCart, Tags, Users, Warehouse } from "lucide-react"; // الأيقونات
 import { rowMotion } from "../constants/motion"; // حركة الصفوف
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
 
@@ -9,9 +9,10 @@ const HomePage = () => { // الصفحة المحمية
   const isAdmin = user?.role === "admin"; // هل هو مدير
   const links = [ // الصفحات المتاحة
     { to: "/pos", Icon: ShoppingCart, name: "البيع", text: "بيع جديد وطباعة الفاتورة" }, // تظهر للجميع
-    { to: "/sales", Icon: ReceiptText, name: "الفواتير", text: isAdmin ? "كل عمليات البيع" : "فواتيرك السابقة" }, // تظهر للجميع
+    { to: "/sales", Icon: ReceiptText, name: "الفواتير", text: isAdmin ? "عمليات البيع والإرجاع" : "فواتيرك وإرجاع المنتجات" }, // تظهر للجميع
     { to: "/products", Icon: LayoutGrid, name: "المنتجات", text: isAdmin ? "الأسعار والكميات، والإضافة والتعديل" : "البحث عن الأسعار والكميات" }, // تظهر للجميع
     ...(isAdmin ? [ // تظهر للمدير فقط
+      { to: "/stock", Icon: Warehouse, name: "المخزون", text: "إضافة البضاعة وتصحيح الكميات" }, // إدارة المخزون
       { to: "/categories", Icon: Tags, name: "التصنيفات", text: "أقسام المنتجات" }, // إدارة التصنيفات
       { to: "/users", Icon: Users, name: "المستخدمون", text: "حسابات المديرين والكاشير" }, // إدارة المستخدمين
     ] : []), // نهاية روابط المدير

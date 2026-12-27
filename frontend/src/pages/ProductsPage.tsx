@@ -10,6 +10,7 @@ import Skeleton from "../components/Skeleton"; // هيكل التحميل
 import Notice from "../components/Notice"; // رسالة القائمة الفارغة
 import { apiRequest } from "../services/api"; // دالة الطلبات
 import { formatMoney, formatQuantity } from "../services/format"; // عرض الأرقام
+import { stockLabel } from "../services/stock"; // علامة المخزون
 import { BASE_URL } from "../constants/baseUrl"; // رابط الباك اند
 import { rowMotion } from "../constants/motion"; // حركة الصفوف
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
@@ -17,12 +18,6 @@ import { useToast } from "../context/Toast/ToastContext"; // رسائل النج
 import { UNIT_NAMES, type Category, type Product } from "../types"; // الأنواع المشتركة
 
 type SortKey = "name" | "categoryName" | "cost" | "price" | "quantity"; // الأعمدة التي يمكن الترتيب بها
-
-const stockLabel = (product: Product) => { // علامة المخزون
-  if (product.quantity === 0) return "نفد"; // لا توجد كمية
-  if (product.quantity <= product.minQuantity) return "قارب على النفاد"; // وصل إلى حد التنبيه
-  return ""; // الكمية كافية
-}; // نهاية الدالة
 
 const ProductsPage = () => { // صفحة المنتجات: المدير يعدل، والكاشير يشاهد
   const { token, user } = useAuth(); // التوكن والمستخدم

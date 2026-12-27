@@ -209,6 +209,9 @@ button.thumb:active { transform: scale(0.96); }
 .pay-cash p { grid-column: 1 / -1; font-size: 15px; }
 .pay > .primary { min-height: 50px; font-size: 16px; }
 .cart-jump { display: none; }
+.search-form { display: flex; gap: 10px; }
+.tools [aria-pressed="true"]:not(.low-filter) { border-color: var(--main); background: var(--tint); color: var(--main); }
+.tag { margin-inline-start: 10px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 3px; background: var(--soft); color: var(--muted); font-size: 13px; white-space: nowrap; }
 .sales td { height: 56px; }
 .sales td.date, .sales td.cashier { color: var(--muted); }
 
@@ -226,6 +229,24 @@ button.thumb:active { transform: scale(0.96); }
 .receipt dl { margin: 0; }
 .receipt dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
 .receipt dd { margin: 0; }
+.receipt .refund { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--field); }
+.receipt .refund p { display: flex; justify-content: space-between; gap: 12px; }
+.refund-lines { border-top: 1px solid var(--line); }
+.refund-lines li { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.refund-lines li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.refund-lines input { width: 84px; }
+.refund-lines .error { color: var(--bad); }
+.refund-total { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.refund-total strong { font-size: 20px; }
+
+/* المخزون وسجل الحركات */
+.stock td { height: 60px; }
+.stock td.min, .movements td.after, .movements td.date, .movements td.user { color: var(--muted); }
+.stock td.actions { width: 220px; }
+.stock td.actions .button { margin-inline-end: 4px; }
+.movements td { height: 56px; }
+.movements td.type { overflow-wrap: anywhere; }
+.movements td.change { font-size: 16px; white-space: nowrap; }
 .receipt .sum { margin: 6px 0; font-size: 18px; font-weight: 600; }
 
 /* الرسائل */
@@ -295,6 +316,24 @@ button.thumb:active { transform: scale(0.96); }
   .sales td.payment { grid-area: payment; text-align: end; }
   .sales td.price { grid-area: price; text-align: end; }
   .sales td.actions { grid-area: actions; width: auto; }
+  .tools .search-form { flex: 1 0 100%; }
+  .search-form .search { flex: 1; min-width: 0; }
+  .stock tr { grid-template: "name quantity" auto "actions actions" auto / minmax(0, 1fr) auto; }
+  .stock td { height: auto; }
+  .stock td.name { grid-area: name; }
+  .stock td.quantity { grid-area: quantity; text-align: end; }
+  .stock td.quantity .low { display: table; margin: 2px 0 0 auto; margin-inline: auto 0; }
+  .stock td.min { display: none; }
+  .stock td.actions { grid-area: actions; display: flex; width: auto; margin-top: 8px; }
+  .stock td.actions .button { flex: 1; }
+  .movements tr { grid-template: "name change" auto "type after" auto "date user" auto / minmax(0, 1fr) auto; }
+  .movements td { height: auto; }
+  .movements td.name { grid-area: name; }
+  .movements td.change { grid-area: change; text-align: end; }
+  .movements td.type { grid-area: type; }
+  .movements td.after { grid-area: after; text-align: end; }
+  .movements td.date { grid-area: date; font-size: 13px; }
+  .movements td.user { grid-area: user; font-size: 13px; text-align: end; }
   .toasts { bottom: 16px; inset-inline: 16px; align-items: stretch; }
   .login { grid-template: auto 1fr / 1fr; }
   .login > header { padding: 28px 24px; }

@@ -1,7 +1,7 @@
 import { useState } from "react"; // الحالة
 import { NavLink, Outlet, useLocation } from "react-router-dom"; // أدوات التنقل
 import { AnimatePresence, motion } from "motion/react"; // مكتبة الحركة
-import { House, LayoutGrid, LogOut, Menu, ReceiptText, ShoppingCart, Tags, Users } from "lucide-react"; // الأيقونات
+import { House, LayoutGrid, LogOut, Menu, ReceiptText, ShoppingCart, Tags, Users, Warehouse } from "lucide-react"; // الأيقونات
 import Dialog from "./Dialog"; // النافذة، نستخدمها لقائمة الجوال
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
 import { EASE } from "../constants/motion"; // منحنى الحركة
@@ -16,6 +16,7 @@ const Navigation = ({ onNavigate }: { onNavigate?: () => void }) => { // الر�
         <NavLink to="/pos" onClick={onNavigate}><ShoppingCart size={20} aria-hidden="true" />البيع</NavLink> {/* يظهر للجميع */}
         <NavLink to="/sales" onClick={onNavigate}><ReceiptText size={20} aria-hidden="true" />الفواتير</NavLink> {/* يظهر للجميع */}
         <NavLink to="/products" onClick={onNavigate}><LayoutGrid size={20} aria-hidden="true" />المنتجات</NavLink> {/* يظهر للجميع */}
+        {isAdmin && <NavLink to="/stock" onClick={onNavigate}><Warehouse size={20} aria-hidden="true" />المخزون</NavLink>} {/* يظهر للمدير فقط */}
         {isAdmin && <NavLink to="/categories" onClick={onNavigate}><Tags size={20} aria-hidden="true" />التصنيفات</NavLink>} {/* يظهر للمدير فقط */}
         {isAdmin && <NavLink to="/users" onClick={onNavigate}><Users size={20} aria-hidden="true" />المستخدمون</NavLink>} {/* يظهر للمدير فقط */}
       </nav>

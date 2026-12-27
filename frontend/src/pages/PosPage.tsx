@@ -7,6 +7,7 @@ import Receipt from "../components/Receipt"; // الفاتورة
 import Skeleton from "../components/Skeleton"; // هيكل التحميل
 import { apiRequest } from "../services/api"; // دالة الطلبات
 import { formatMoney, formatQuantity, roundMoney } from "../services/format"; // عرض الأرقام
+import { isWhole, newRequestId } from "../services/stock"; // فحص الوحدة ورقم الطلب
 import { EASE } from "../constants/motion"; // منحنى الحركة
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
 import { useToast } from "../context/Toast/ToastContext"; // رسائل النجاح والخطأ
@@ -19,8 +20,6 @@ interface CartLine { // سطر في السلة
   quantity: string; // الكمية كما كتبت
 } // نهاية الواجهة
 
-const isWhole = (product: Product) => product.unit === "piece" || product.unit === "box"; // القطعة والعلبة بدون كسور
-const newRequestId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`; // رقم للطلب يمنع تسجيل البيع مرتين
 
 const lineError = (product: Product, quantity: number) => { // خطأ الكمية إن وجد
   if (!(quantity > 0)) return "اكتب الكمية"; // فارغة أو صفر

@@ -1,6 +1,8 @@
 import mongoose from "mongoose"; // لفحص الرقم المعرف
 import { categoryModel, type ICategory } from "../models/categoryModel.js"; // نموذج التصنيف
 import { productModel, UNITS, type IProduct, type Unit } from "../models/productModel.js"; // نموذج المنتج
+import type { IUser } from "../models/userModel.js"; // نوع المستخدم
+import { recordMovement } from "./stockService.js"; // سجل المخزون
 
 const MAX_IMAGE = 500_000; // أقصى حجم للصورة بعد تحويلها إلى نص
 const IMAGE_PATTERN = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/; // الصيغ المسموحة للصور
@@ -91,10 +93,13 @@ export const getProducts = async (isAdmin: boolean) => { // جلب كل المن
   return { statusCode: 200, data: products.map((product) => publicProduct(product, isAdmin)) }; // نرجع القائمة
 }; // نهاية الدالة
 
-export const createProduct = async (params: ProductParams) => { // إضافة منتج
+export const createProduct = async (params: ProductParams, user: IUser) => { // إضافة منتج
   const error = await checkProduct(params); // فحص البيانات
   if (error) return { statusCode: 400, data: error }; // نرجع الخطأ إن وجد
   const product = await productModel.create(toFields(params)); // حفظ المنتج
+  if (product.quantity > 0) { // إذا بدأ بكمية نسجلها في السجل
+    await recordMovement({ id: product._id, name: product.name, specs: product.specs, unit: product.unit }, "start", product.quantity, product.quantity, user); // رصيد أول
+  } // نهاية الشرط
   await product.populate("category"); // جلب بيانات التصنيف
   return { statusCode: 201, data: publicProduct(product, true) }; // نرجع المنتج الجديد
 }; // نهاية الدالة
@@ -102,9 +107,10 @@ export const createProduct = async (params: ProductParams) => { // إضافة م
 export const updateProduct = async (id: string, params: ProductParams) => { // تعديل منتج
   const product = mongoose.isValidObjectId(id) ? await productModel.findById(id) : null; // البحث عن المنتج
   if (!product) return { statusCode: 404, data: "المنتج غير موجود" }; // غير موجود
-  const error = await checkProduct(params, id); // فحص البيانات
+  const fields = { ...params, quantity: product.quantity }; // الكمية لا تتغير من هنا، بل من صفحة المخزون حتى تسجل كل حركة
+  const error = await checkProduct(fields, id); // فحص البيانات
   if (error) return { statusCode: 400, data: error }; // نرجع الخطأ إن وجد
-  product.set(toFields(params)); // وضع البيانات الجديدة
+  product.set(toFields(fields)); // وضع البيانات الجديدة
   await product.save(); // حفظ التعديل
   await product.populate("category"); // جلب بيانات التصنيف
   return { statusCode: 200, data: publicProduct(product, true) }; // نرجع المنتج بعد التعديل

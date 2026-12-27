@@ -31,6 +31,15 @@ export interface SaleItem { // سطر في الفاتورة
   price: number; // السعر شامل الضريبة
   quantity: number; // الكمية
   total: number; // إجمالي السطر
+  returned: number; // الكمية التي رجعت منه
+} // نهاية الواجهة
+
+export interface Refund { // عملية إرجاع
+  total: number; // المبلغ الذي رجع للعميل
+  vat: number; // الضريبة منه
+  reason: string; // السبب
+  userName: string; // من نفذه
+  createdAt: string; // وقته
 } // نهاية الواجهة
 
 export interface Sale { // بيانات الفاتورة
@@ -45,5 +54,22 @@ export interface Sale { // بيانات الفاتورة
   payment: Payment; // طريقة الدفع
   received: number; // المبلغ المستلم
   change: number; // الباقي
+  refunds: Refund[]; // عمليات الإرجاع
   createdAt: string; // وقت البيع
+} // نهاية الواجهة
+
+export const MOVEMENT_NAMES = { start: "رصيد أول", add: "إضافة بضاعة", correct: "تصحيح", sale: "بيع", refund: "إرجاع" }; // أسماء حركات المخزون
+
+export interface Movement { // حركة في المخزون
+  id: string; // الرقم المعرف
+  name: string; // اسم المنتج
+  specs: string; // المواصفات
+  unit: Unit; // وحدة البيع
+  type: keyof typeof MOVEMENT_NAMES; // نوع الحركة
+  change: number; // مقدار التغيير
+  after: number; // الكمية بعدها
+  reason: string; // السبب
+  saleNumber?: number; // رقم الفاتورة إن وجد
+  userName: string; // من نفذها
+  createdAt: string; // وقتها
 } // نهاية الواجهة

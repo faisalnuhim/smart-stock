@@ -66,7 +66,9 @@ const ProductForm = ({ product, categories, onSaved, onCancel }: Props) => { // 
     const found: Errors = {}; // الأخطاء الموجودة
     if (!form.name.trim()) found.name = "اكتب اسم المنتج"; // الاسم ناقص
     if (!form.categoryId) found.categoryId = "اختر التصنيف"; // التصنيف ناقص
+    if (product && whole && !Number.isInteger(product.quantity)) found.unit = "الكمية الحالية فيها كسور، صححها من صفحة المخزون أولًا"; // تغيير الوحدة إلى قطعة أو علبة
     for (const field of ["cost", "price", "quantity", "minQuantity"] as const) { // الحقول الرقمية
+      if (product && field === "quantity") continue; // الكمية عند التعديل من صفحة المخزون
       const value = Number(form[field]); // تحويل النص إلى رقم
       const isStock = field === "quantity" || field === "minQuantity"; // هل هو حقل كمية
       if (form[field] === "" || value < 0) found[field] = "اكتب رقمًا، صفر أو أكثر"; // ناقص أو سالب
@@ -124,14 +126,14 @@ const ProductForm = ({ product, categories, onSaved, onCancel }: Props) => { // 
                 {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
               </select>
             </Field>
-            <Field id="unit" label="وحدة البيع">
+            <Field id="unit" label="وحدة البيع" error={errors.unit}>
               <select {...bind("unit")}>
                 {Object.entries(UNIT_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </Field>
             <Field id="cost" label="سعر الشراء (ريال)" error={errors.cost}><input type="number" inputMode="decimal" min="0" step="0.01" {...bind("cost")} /></Field>
             <Field id="price" label="سعر البيع (ريال)" error={errors.price}><input type="number" inputMode="decimal" min="0" step="0.01" {...bind("price")} /></Field>
-            <Field id="quantity" label="الكمية" error={errors.quantity}><input type="number" inputMode="decimal" min="0" step={step} {...bind("quantity")} /></Field>
+            {!product && <Field id="quantity" label="الكمية" error={errors.quantity}><input type="number" inputMode="decimal" min="0" step={step} {...bind("quantity")} /></Field>} {/* عند الإضافة فقط */}
             <Field id="minQuantity" label="حد التنبيه" error={errors.minQuantity}><input type="number" inputMode="decimal" min="0" step={step} {...bind("minQuantity")} /></Field>
           </div>
           <Field id="barcode" label="الباركود (اختياري)" error={errors.barcode}><input {...bind("barcode")} dir="ltr" maxLength={50} /></Field>

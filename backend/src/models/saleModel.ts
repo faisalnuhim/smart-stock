@@ -15,6 +15,16 @@ export interface ISaleItem { // سطر في الفاتورة، نحفظ نسخة
   total: number; // إجمالي السطر
 } // نهاية الواجهة
 
+export interface IRefund { // عملية إرجاع على الفاتورة
+  requestId: string; // رقم الطلب، يمنع تسجيل نفس الإرجاع مرتين
+  items: { line: number; quantity: number; total: number }[]; // رقم السطر في الفاتورة، والكمية المرتجعة، ومبلغها
+  total: number; // المبلغ الذي رجع للعميل، شامل الضريبة
+  vat: number; // الضريبة منه
+  reason: string; // السبب
+  userName: string; // من نفذ الإرجاع
+  createdAt: Date; // وقته
+} // نهاية الواجهة
+
 export interface ISale extends Document { // شكل الفاتورة
   number: number; // رقم الفاتورة المتسلسل
   requestId: string; // رقم الطلب، يمنع تسجيل نفس البيع مرتين
@@ -28,6 +38,7 @@ export interface ISale extends Document { // شكل الفاتورة
   payment: Payment; // طريقة الدفع
   received: number; // المبلغ المستلم
   change: number; // الباقي للعميل
+  refunds: IRefund[]; // عمليات الإرجاع
   createdAt: Date; // وقت البيع
 } // نهاية الواجهة
 
@@ -42,6 +53,16 @@ const saleItemSchema = new Schema<ISaleItem>({ // مخطط السطر
   total: { type: Number, required: true }, // مطلوب
 }, { _id: false }); // السطر لا يحتاج رقمًا خاصًا به
 
+const refundSchema = new Schema<IRefund>({ // مخطط الإرجاع
+  requestId: { type: String, required: true }, // مطلوب
+  items: { type: [new Schema({ line: Number, quantity: Number, total: Number }, { _id: false })], required: true }, // المنتجات المرتجعة
+  total: { type: Number, required: true }, // مطلوب
+  vat: { type: Number, required: true }, // مطلوب
+  reason: { type: String, required: true }, // مطلوب
+  userName: { type: String, required: true }, // مطلوب
+  createdAt: { type: Date, required: true }, // مطلوب
+}, { _id: false }); // الإرجاع محفوظ داخل فاتورته
+
 const saleSchema = new Schema<ISale>({ // مخطط الفاتورة
   number: { type: Number, required: true, unique: true }, // لا يتكرر
   requestId: { type: String, required: true, unique: true }, // لا يتكرر
@@ -55,6 +76,7 @@ const saleSchema = new Schema<ISale>({ // مخطط الفاتورة
   payment: { type: String, enum: PAYMENTS, required: true }, // نقدي أو شبكة
   received: { type: Number, required: true }, // مطلوب
   change: { type: Number, required: true }, // مطلوب
+  refunds: { type: [refundSchema], default: [] }, // فارغة عند البيع
 }, { timestamps: { createdAt: true, updatedAt: false } }); // يحفظ وقت البيع تلقائيًا
 
 export const saleModel = mongoose.model<ISale>("sale", saleSchema); // تصدير النموذج

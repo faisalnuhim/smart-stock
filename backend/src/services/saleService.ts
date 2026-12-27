@@ -1,8 +1,9 @@
 import mongoose from "mongoose"; // لفحص الرقم المعرف
 import { nextNumber } from "../models/counterModel.js"; // عداد أرقام الفواتير
 import { productModel, type IProduct } from "../models/productModel.js"; // نموذج المنتج
-import { PAYMENTS, saleModel, type ISale, type ISaleItem, type Payment } from "../models/saleModel.js"; // نموذج الفاتورة
+import { PAYMENTS, saleModel, type ISale, type IRefund, type ISaleItem, type Payment } from "../models/saleModel.js"; // نموذج الفاتورة
 import type { IUser } from "../models/userModel.js"; // نوع المستخدم
+import { changeStock, recordMovement, roundQuantity } from "./stockService.js"; // دوال المخزون
 
 const VAT_RATE = 15; // نسبة الضريبة، والأسعار شاملة لها
 const MAX_ITEMS = 200; // أكثر عدد منتجات في الفاتورة
@@ -16,14 +17,23 @@ interface SaleParams { // البيانات القادمة من شاشة البي
   expectedTotal: number; // الإجمالي الذي ظهر للكاشير
 } // نهاية الواجهة
 
+interface RefundParams { // البيانات القادمة من نموذج الإرجاع
+  requestId: string; // رقم الطلب
+  items: { line: number; quantity: number }[]; // رقم السطر والكمية المرتجعة
+  reason: string; // السبب
+} // نهاية الواجهة
+
 const roundMoney = (value: number) => Math.round(value * 100 + 1e-6) / 100; // تقريب المبلغ إلى هللتين
-const roundQuantity = (value: number) => Math.round(value * 1000) / 1000; // تقريب الكمية إلى ثلاث خانات
+const vatOf = (total: number, rate: number) => roundMoney((total * rate) / (100 + rate)); // استخراج الضريبة من مبلغ شامل لها
+const returnedTotal = (item: ISaleItem, quantity: number) => roundMoney((item.total * quantity) / item.quantity); // قيمة كمية مرتجعة من السطر
+const returnedQuantity = (sale: ISale, line: number) => // مجموع ما رجع من سطر في الفاتورة
+  roundQuantity(sale.refunds.flatMap((refund) => refund.items).filter((item) => item.line === line).reduce((sum, item) => sum + item.quantity, 0)); // جمع كل العمليات السابقة
 
 const publicSale = (sale: ISale) => ({ // البيانات التي نرسلها للواجهة، بدون سعر الشراء
   id: String(sale._id), // الرقم المعرف
   number: sale.number, // رقم الفاتورة
   cashierName: sale.cashierName, // البائع
-  items: sale.items.map(({ name, specs, unit, price, quantity, total }) => ({ name, specs, unit, price, quantity, total })), // المنتجات
+  items: sale.items.map(({ name, specs, unit, price, quantity, total }, line) => ({ name, specs, unit, price, quantity, total, returned: returnedQuantity(sale, line) })), // المنتجات وما رجع منها
   net: sale.net, // قبل الضريبة
   vat: sale.vat, // الضريبة
   vatRate: sale.vatRate, // نسبتها
@@ -31,20 +41,9 @@ const publicSale = (sale: ISale) => ({ // البيانات التي نرسلها
   payment: sale.payment, // طريقة الدفع
   received: sale.received, // المستلم
   change: sale.change, // الباقي
+  refunds: sale.refunds.map(({ total, vat, reason, userName, createdAt }) => ({ total, vat, reason, userName, createdAt })), // عمليات الإرجاع
   createdAt: sale.createdAt, // وقت البيع
 }); // نهاية الدالة
-
-const changeStock = async (id: unknown, amount: number): Promise<boolean> => { // زيادة الكمية أو نقصها، ويرجع false إذا لا تكفي
-  for (let attempt = 0; attempt < 10; attempt++) { // نعيد المحاولة إذا غيّر شخص آخر الكمية في نفس اللحظة
-    const product = await productModel.findById(id); // الكمية الحالية
-    if (!product) return false; // المنتج محذوف
-    const quantity = roundQuantity(product.quantity + amount); // الكمية الجديدة
-    if (quantity < 0) return false; // لا تكفي
-    const result = await productModel.updateOne({ _id: product._id, quantity: product.quantity }, { $set: { quantity } }); // نحفظ فقط إذا لم تتغير منذ قراءتها
-    if (result.matchedCount) return true; // نجح التغيير
-  } // نهاية المحاولات
-  return false; // لم ينجح بعد كل المحاولات
-}; // نهاية الدالة
 
 const readItems = async (items: SaleParams["items"]): Promise<string | ISaleItem[]> => { // فحص السلة، ويرجع رسالة الخطأ أو أسطر الفاتورة
   if (!Array.isArray(items) || items.length === 0) return "السلة فارغة"; // لا توجد منتجات
@@ -92,25 +91,27 @@ export const createSale = async (params: SaleParams, user: IUser) => { // تسج
   if (typeof items === "string") return { statusCode: 400, data: items }; // نرجع الخطأ إن وجد
   const total = roundMoney(items.reduce((sum, item) => sum + item.total, 0)); // الإجمالي شامل الضريبة
   if (params.expectedTotal !== total) return { statusCode: 400, data: "تغيرت الأسعار، راجع الإجمالي ثم أكمل البيع" }; // المدير غيّر سعرًا أثناء البيع
-  const vat = roundMoney((total * VAT_RATE) / (100 + VAT_RATE)); // استخراج الضريبة من الإجمالي
+  const vat = vatOf(total, VAT_RATE); // استخراج الضريبة من الإجمالي
   const received = payment === "cash" ? params.received : total; // الشبكة تدفع المبلغ كاملًا
   if (typeof received !== "number" || !Number.isFinite(received) || roundMoney(received) < total) { // المبلغ لا يكفي
     return { statusCode: 400, data: "المبلغ المستلم أقل من الإجمالي" }; // نرجع الخطأ
   } // نهاية الشرط
 
-  const taken: ISaleItem[] = []; // المنتجات التي نقصت كميتها
+  const taken: { item: ISaleItem; after: number }[] = []; // المنتجات التي نقصت كميتها، والمتبقي منها
   const giveBack = async () => { // إرجاع الكميات إذا لم يكتمل البيع
-    for (const item of taken) await changeStock(item.product, item.quantity); // إرجاع كل كمية
+    for (const { item } of taken) await changeStock(item.product, item.quantity); // إرجاع كل كمية
   }; // نهاية الدالة
+  let sale: ISale; // الفاتورة
   try { // نحاول تسجيل البيع
     for (const item of items) { // المرور على المنتجات
-      if (!(await changeStock(item.product, -item.quantity))) { // إذا باعها كاشير آخر قبلنا
+      const after = await changeStock(item.product, -item.quantity); // إنقاص الكمية
+      if (after === null) { // إذا باعها كاشير آخر قبلنا
         await giveBack(); // إرجاع ما نقص
         return { statusCode: 400, data: `الكمية المتوفرة من «${item.name}» لم تعد تكفي` }; // نرجع الخطأ
       } // نهاية الشرط
-      taken.push(item); // تم نقص كميته
+      taken.push({ item, after }); // تم نقص كميته
     } // نهاية المرور
-    const sale = await saleModel.create({ // حفظ الفاتورة
+    sale = await saleModel.create({ // حفظ الفاتورة
       number: await nextNumber("sale"), // الرقم التالي
       requestId, // رقم الطلب
       cashier: user._id as ISale["cashier"], // البائع
@@ -124,15 +125,77 @@ export const createSale = async (params: SaleParams, user: IUser) => { // تسج
       received: roundMoney(received), // المستلم
       change: roundMoney(received - total), // الباقي
     }); // نهاية الحفظ
-    return { statusCode: 201, data: publicSale(sale) }; // نرجع الفاتورة
   } catch (err) { // إذا صار خطأ أثناء الحفظ
     await giveBack(); // إرجاع الكميات
     throw err; // الراوتر يعرض الخطأ
   } // نهاية المحاولة
+  for (const { item, after } of taken) { // تسجيل حركة لكل منتج
+    await recordMovement({ id: item.product, name: item.name, specs: item.specs, unit: item.unit }, "sale", -item.quantity, after, user, "", sale.number); // حركة بيع
+  } // نهاية المرور
+  return { statusCode: 201, data: publicSale(sale) }; // نرجع الفاتورة
 }; // نهاية الدالة
 
-export const getSales = async (user: IUser) => { // سجل الفواتير
-  const filter = user.role === "admin" ? {} : { cashier: user._id as ISale["cashier"] }; // المدير يرى الكل، والكاشير يرى فواتيره فقط
+export const getSales = async (user: IUser, refundedOnly: boolean) => { // سجل الفواتير
+  const filter = { // شروط البحث
+    ...(user.role === "admin" ? {} : { cashier: user._id as ISale["cashier"] }), // المدير يرى الكل، والكاشير يرى فواتيره فقط
+    ...(refundedOnly ? { "refunds.0": { $exists: true } } : {}), // الفواتير التي فيها إرجاع فقط
+  }; // نهاية الشروط
   const sales = await saleModel.find(filter).sort({ number: -1 }).limit(LIST_LIMIT); // الأحدث أولًا
   return { statusCode: 200, data: sales.map(publicSale) }; // نرجع القائمة
+}; // نهاية الدالة
+
+export const getSaleByNumber = async (number: number) => { // البحث برقم الفاتورة، لأي كاشير حتى يخدم العميل
+  const sale = Number.isSafeInteger(number) ? await saleModel.findOne({ number }) : null; // البحث
+  if (!sale) return { statusCode: 404, data: "لا توجد فاتورة بهذا الرقم" }; // غير موجودة
+  return { statusCode: 200, data: publicSale(sale) }; // نرجع الفاتورة
+}; // نهاية الدالة
+
+export const refundSale = async (id: string, params: RefundParams, user: IUser) => { // إرجاع منتجات من فاتورة
+  const { requestId, items } = params; // رقم الطلب والمنتجات
+  const reason = typeof params.reason === "string" ? params.reason.trim() : ""; // السبب
+  if (typeof requestId !== "string" || !requestId || requestId.length > 100) return { statusCode: 400, data: "الطلب غير صحيح" }; // رقم الطلب ناقص
+  if (!reason || reason.length > 200) return { statusCode: 400, data: "اكتب سبب الإرجاع، وبحد أقصى 200 حرف" }; // السبب مطلوب
+  if (!Array.isArray(items) || items.length === 0) return { statusCode: 400, data: "اختر المنتجات المرتجعة" }; // لا توجد منتجات
+
+  for (let attempt = 0; attempt < 10; attempt++) { // نعيد المحاولة إذا سجل شخص آخر إرجاعًا في نفس اللحظة
+    const sale = mongoose.isValidObjectId(id) ? await saleModel.findById(id) : null; // البحث عن الفاتورة
+    if (!sale) return { statusCode: 404, data: "الفاتورة غير موجودة" }; // غير موجودة
+    if (sale.refunds.some((refund) => refund.requestId === requestId)) return { statusCode: 200, data: publicSale(sale) }; // سجلناه من قبل، فلا نكرره
+
+    const lines: IRefund["items"] = []; // أسطر الإرجاع
+    for (const { line, quantity } of items) { // المرور على المنتجات
+      const item = Number.isInteger(line) ? sale.items[line] : undefined; // السطر في الفاتورة
+      if (!item || lines.some((other) => other.line === line)) return { statusCode: 400, data: "المنتجات المرتجعة غير صحيحة" }; // سطر غير موجود أو مكرر
+      if (typeof quantity !== "number" || !Number.isFinite(quantity) || roundQuantity(quantity) <= 0) return { statusCode: 400, data: "الكمية غير صحيحة" }; // رقم غير مقبول
+      const amount = roundQuantity(quantity); // الكمية المرتجعة
+      if ((item.unit === "piece" || item.unit === "box") && !Number.isInteger(amount)) return { statusCode: 400, data: `كمية «${item.name}» يجب أن تكون بدون كسور` }; // كسر غير مسموح
+      const before = returnedQuantity(sale, line); // ما رجع من قبل
+      const after = roundQuantity(before + amount); // المجموع بعد هذا الإرجاع
+      if (after > item.quantity) return { statusCode: 400, data: `المتبقي للإرجاع من «${item.name}» هو ${roundQuantity(item.quantity - before)} فقط` }; // أكثر مما اشترى
+      lines.push({ line, quantity: amount, total: roundMoney(returnedTotal(item, after) - returnedTotal(item, before)) }); // المبلغ بالفرق حتى لا يضيع أي جزء من الريال
+    } // نهاية المرور
+
+    const total = roundMoney(lines.reduce((sum, line) => sum + line.total, 0)); // المبلغ الذي يرجع للعميل
+    const refund: IRefund = { // بيانات الإرجاع
+      requestId, // رقم الطلب
+      items: lines, // المنتجات
+      total, // المبلغ
+      vat: vatOf(total, sale.vatRate), // الضريبة منه
+      reason, // السبب
+      userName: `${user.firstName} ${user.lastName}`, // من نفذه
+      createdAt: new Date(), // وقته
+    }; // نهاية البيانات
+    const free = `refunds.${sale.refunds.length}`; // مكان الإرجاع الجديد في الفاتورة
+    const result = await saleModel.updateOne({ _id: sale._id, [free]: { $exists: false } }, { $push: { refunds: refund } }); // نحفظ فقط إذا لم يسبقنا أحد
+    if (!result.matchedCount) continue; // سبقنا شخص آخر، نعيد الفحص من البداية
+
+    for (const line of lines) { // إرجاع الكميات إلى المخزون
+      const item = sale.items[line.line]!; // المنتج
+      const after = await changeStock(item.product, line.quantity); // زيادة الكمية، أو null إذا حذف المدير المنتج
+      if (after !== null) await recordMovement({ id: item.product, name: item.name, specs: item.specs, unit: item.unit }, "refund", line.quantity, after, user, reason, sale.number); // حركة إرجاع
+    } // نهاية المرور
+    sale.refunds.push(refund); // إضافته للنسخة التي نرجعها
+    return { statusCode: 201, data: publicSale(sale) }; // نرجع الفاتورة بعد الإرجاع
+  } // نهاية المحاولات
+  return { statusCode: 400, data: "تعذر تسجيل الإرجاع، حاول مرة ثانية" }; // لم ينجح
 }; // نهاية الدالة
