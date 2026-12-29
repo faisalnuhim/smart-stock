@@ -92,3 +92,34 @@ export interface Report { // تقرير فترة
   periods: { date: string; sales: number; profit: number }[]; // كل يوم أو شهر
   products: { name: string; specs: string; unit: Unit; quantity: number; sales: number; profit: number }[]; // الأكثر مبيعًا
 } // نهاية الواجهة
+
+export interface DraftProduct { // منتج جهزه المساعد ولم يحفظ بعد
+  name: string; // الاسم
+  specs: string; // المواصفات
+  category: string; // اسم التصنيف
+  categoryId: string; // رقم التصنيف، أو فارغ إذا كان جديدًا
+  barcode: string; // الباركود
+  unit: Unit; // وحدة البيع
+  price: number | null; // سعر البيع، أو null إذا لم يذكر
+  cost: number | null; // سعر الشراء، أو null إذا لم يذكر
+  quantity: number | null; // الكمية، أو null إذا لم تذكر
+  minQuantity: number; // حد التنبيه
+  imageUrl: string; // رابط الصورة إن ذكر
+} // نهاية الواجهة
+
+export interface DraftChange { // تعديل أو حذف جهزه المساعد
+  kind: "edit_product" | "add_stock" | "correct_stock" | "delete_product" | "rename_category" | "delete_category"; // نوعه
+  id: string; // رقم المنتج أو التصنيف
+  name: string; // اسمه الحالي
+  lines: { label: string; before: string; after: string }[]; // ما سيتغير
+  values: Record<string, string | number>; // القيم الجديدة
+  expected: Record<string, string | number>; // القيم وقت تجهيز البطاقة
+  askImage: boolean; // هل نطلب صورة جديدة
+  imageUrl: string; // رابط الصورة إن ذكر
+} // نهاية الواجهة
+
+export interface Draft { // بطاقة تأكيد من المساعد
+  categories: string[]; // تصنيفات جديدة
+  products: DraftProduct[]; // منتجات جديدة
+  changes: DraftChange[]; // تعديلات وحذف
+} // نهاية الواجهة

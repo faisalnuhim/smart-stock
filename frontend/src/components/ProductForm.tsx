@@ -3,6 +3,7 @@ import { ImagePlus, LoaderCircle } from "lucide-react"; // الأيقونات
 import Dialog from "./Dialog"; // اللوحة المنزلقة
 import Field from "./Field"; // الحقل مع خطئه
 import { apiRequest } from "../services/api"; // دالة الطلبات
+import ImageLink from "./ImageLink"; // خانة رابط الصورة
 import { shrinkImage } from "../services/image"; // تصغير الصورة
 import { BASE_URL } from "../constants/baseUrl"; // رابط الباك اند
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
@@ -35,6 +36,7 @@ const ProductForm = ({ product, categories, onSaved, onCancel }: Props) => { // 
     quantity: String(product?.quantity ?? ""), // الكمية
     minQuantity: String(product?.minQuantity ?? "0"), // حد التنبيه
   }); // نهاية البيانات
+  const [fetching, setFetching] = useState(false); // هل صورة الرابط في الطريق
   const [image, setImage] = useState<string>(); // صورة جديدة، أو فارغ للحذف، أو undefined بدون تغيير
   const [errors, setErrors] = useState<Errors>({}); // الأخطاء
   const [saving, setSaving] = useState(false); // هل الحفظ جاري
@@ -144,12 +146,13 @@ const ProductForm = ({ product, categories, onSaved, onCancel }: Props) => { // 
               <label className="button"><ImagePlus size={18} aria-hidden="true" />{preview ? "تغيير الصورة" : "اختيار صورة"}<input type="file" accept="image/*" onChange={handleImage} /></label>
               {preview && <button type="button" className="button" onClick={() => setImage("")}>حذف الصورة</button>}
             </div>
+            <ImageLink onImage={(value) => { setImage(value); setErrors((current) => ({ ...current, image: "" })); }} onBusy={setFetching} /> {/* أو من رابط */}
             {errors.image && <p className="error" role="alert">{errors.image}</p>}
           </div>
         </div>
         <footer>
           {errors.form && <p className="error" role="alert">{errors.form}</p>} {/* خطأ عام مثل انقطاع الاتصال */}
-          <button type="submit" className="button primary" disabled={saving}>{saving && <LoaderCircle className="spin" size={18} aria-hidden="true" />}{saving ? "جاري الحفظ" : "حفظ المنتج"}</button> {/* زر الحفظ */}
+          <button type="submit" className="button primary" disabled={saving || fetching}>{saving && <LoaderCircle className="spin" size={18} aria-hidden="true" />}{saving ? "جاري الحفظ" : "حفظ المنتج"}</button> {/* زر الحفظ */}
           <button type="button" className="button" onClick={onCancel} disabled={saving}>إلغاء</button> {/* زر الإلغاء */}
         </footer>
       </form>

@@ -8,6 +8,7 @@ import productRoute from "./routes/productRoute.js"; // روابط المنتج�
 import saleRoute from "./routes/saleRoute.js"; // روابط البيع
 import stockRoute from "./routes/stockRoute.js"; // روابط المخزون
 import reportRoute from "./routes/reportRoute.js"; // روابط التقارير
+import assistantRoute from "./routes/assistantRoute.js"; // روابط المساعد
 import { startLive } from "./services/live.js"; // التحديث المباشر
 import { ensureAdmin } from "./services/userService.js"; // تجهيز أول مدير
 
@@ -31,6 +32,7 @@ app.use("/product", productRoute); // كل روابط المنتجات تبدأ 
 app.use("/sale", saleRoute); // كل روابط البيع تبدأ بـ /sale
 app.use("/stock", stockRoute); // كل روابط المخزون تبدأ بـ /stock
 app.use("/report", reportRoute); // روابط التقارير تبدأ بـ /report
+app.use("/assistant", assistantRoute); // روابط المساعد تبدأ بـ /assistant
 
 mongoose // نبدأ الاتصال بقاعدة البيانات
   .connect(process.env.MONGO_URI || "") // رابط القاعدة من .env

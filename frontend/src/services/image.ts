@@ -1,6 +1,6 @@
 const MAX_SIDE = 400; // أكبر ضلع للصورة بالبكسل
 
-export const shrinkImage = async (file: File): Promise<string> => { // تصغير الصورة قبل إرسالها
+export const shrinkImage = async (file: Blob): Promise<string> => { // تصغير الصورة قبل إرسالها
   const bitmap = await createImageBitmap(file).catch(() => { // قراءة الصورة
     throw new Error("تعذر قراءة الصورة، جرب صورة بصيغة JPG أو PNG"); // إذا الملف ليس صورة
   }); // نهاية القراءة

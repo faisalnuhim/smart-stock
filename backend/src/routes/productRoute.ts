@@ -1,5 +1,6 @@
 import express from "express"; // إطار العمل
 import { createProduct, deleteProduct, getProductImage, getProducts, updateProduct } from "../services/productService.js"; // دوال المنتجات
+import { getImageFromLink } from "../services/imageLink.js"; // تنزيل صورة من رابط
 import validateJWT from "../middlewares/validateJWT.js"; // حارس التوكن
 import requireAdmin from "../middlewares/requireAdmin.js"; // حارس المدير
 
@@ -18,6 +19,16 @@ router.get("/", validateJWT, async (req, res) => { // قائمة المنتجا�
 router.post("/", validateJWT, requireAdmin, async (req, res) => { // إضافة منتج، للمدير فقط
   try { // نحاول التنفيذ
     const { statusCode, data } = await createProduct(req.body ?? {}, req.user); // استدعاء الدالة
+    res.status(statusCode).json(data); // إرسال الرد
+  } catch (err) { // إذا صار خطأ
+    console.log(err); // نطبع السبب في التيرمنال
+    res.status(500).json("حدث خطأ في السيرفر"); // خطأ من السيرفر
+  } // نهاية المحاولة
+}); // نهاية الرابط
+
+router.post("/image-link", validateJWT, requireAdmin, async (req, res) => { // تنزيل صورة من رابط، للمدير فقط
+  try { // نحاول التنفيذ
+    const { statusCode, data } = await getImageFromLink(req.body?.link); // استدعاء الدالة
     res.status(statusCode).json(data); // إرسال الرد
   } catch (err) { // إذا صار خطأ
     console.log(err); // نطبع السبب في التيرمنال
