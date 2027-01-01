@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react"; // أدوات React
 import { useLocation } from "react-router-dom"; // الصفحة الحالية
 import { AnimatePresence, motion } from "motion/react"; // مكتبة الحركة
-import { Copy, MessageCircleQuestionMark, RotateCcw, SendHorizontal, X } from "lucide-react"; // الأيقونات
+import { Copy, RotateCcw, SendHorizontal, X, Zap } from "lucide-react"; // الأيقونات
 import DraftCard from "./DraftCard"; // بطاقة التأكيد
 import { apiRequest } from "../services/api"; // دالة الطلبات
 import { EASE } from "../constants/motion"; // منحنى الحركة
@@ -101,19 +101,20 @@ const Assistant = () => { // المساعد الذكي، للمدير فقط
 
   return ( // واجهة المساعد
     <>
-      {!open && <button ref={opener} className={pathname === "/pos" ? "chat-open beside-cart" : "chat-open"} onClick={() => setOpen(true)}><MessageCircleQuestionMark size={20} aria-hidden="true" />المساعد</button>} {/* الزر العائم */}
+      {!open && <button ref={opener} className={pathname === "/pos" ? "chat-open beside-cart" : "chat-open"} onClick={() => setOpen(true)}><Zap size={20} aria-hidden="true" />برق</button>} {/* الزر العائم */}
       <AnimatePresence>
         {open && (
-          <motion.aside className="chat" role="dialog" aria-label="المساعد" onKeyDown={(e) => { if (e.key === "Escape") close(); }} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24, transition: { duration: 0.15 } }} transition={{ duration: 0.24, ease: EASE }}>
+          <motion.aside className="chat" role="dialog" aria-label="برق، المساعد الذكي" onKeyDown={(e) => { if (e.key === "Escape") close(); }} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24, transition: { duration: 0.15 } }} transition={{ duration: 0.24, ease: EASE }}>
             <header>
-              <h2>المساعد</h2>
+              <h2>برق</h2>
               {messages.length > 0 && <button className="icon-button" onClick={reset} aria-label="محادثة جديدة" title="محادثة جديدة"><RotateCcw size={18} /></button>}
-              <button className="icon-button" onClick={close} aria-label="إغلاق المساعد" title="إغلاق"><X size={20} /></button>
+              <button className="icon-button" onClick={close} aria-label="إغلاق برق" title="إغلاق"><X size={20} /></button>
             </header>
 
             <div className="chat-body">
               {messages.length === 0 && ( // قبل أول سؤال
                 <>
+                  <p className="chat-welcome"><strong>هلا فيك! <span aria-hidden="true">👋</span></strong>أنا برق مساعدك الذكي لإدارة متجرك</p> {/* الترحيب */}
                   <p className="chat-hint">اسأل عن مبيعاتك ومخزونك، أو اطلب إضافة منتج أو تعديله أو حذفه. لن يتغير شيء قبل تأكيدك.</p>
                   <ul className="chat-questions">{QUESTIONS.map((text) => <li key={text}><button onClick={() => send(text)}>{text}</button></li>)}</ul>
                 </>
