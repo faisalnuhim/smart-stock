@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // تطبيق الوضع المحفوظ قبل ظهور الصفحة حتى لا تومض بالأبيض
+      try { document.documentElement.dataset.theme = localStorage.getItem("theme") === "dark" ? "dark" : "light"; } catch { /* المتصفح يمنع القراءة */ }
+    </script>
     <title>Smart Stock</title>
   </head>
   <body>

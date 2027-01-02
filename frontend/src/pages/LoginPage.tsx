@@ -3,6 +3,7 @@ import { Navigate } from "react-router-dom"; // للتحويل بين الصفح
 import { motion } from "motion/react"; // مكتبة الحركة
 import { LoaderCircle } from "lucide-react"; // أيقونة الانتظار
 import Field from "../components/Field"; // الحقل مع خطئه
+import ThemeButton from "../components/ThemeButton"; // زر الوضع الداكن
 import { apiRequest } from "../services/api"; // دالة الطلبات
 import { EASE } from "../constants/motion"; // منحنى الحركة
 import { useAuth, type User } from "../context/Auth/AuthContext"; // بيانات الدخول ونوع المستخدم
@@ -39,6 +40,7 @@ const LoginPage = () => { // صفحة الدخول
     <div className="login">
       <header><p>سمارت ستوك</p><span>نظام المخزون ونقطة البيع</span></header> {/* اسم النظام */}
       <main>
+        <ThemeButton />
         <motion.form onSubmit={handleSubmit} noValidate initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26, ease: EASE }}>
           <h1>تسجيل الدخول</h1> {/* العنوان */}
           <Field id="email" label="الإيميل" error={emailError}>

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react"; // مكتبة الحرك
 import { ChartColumn, House, KeyRound, LayoutGrid, LogOut, Menu, ReceiptText, ShoppingCart, Tags, Users, Warehouse } from "lucide-react"; // الأيقونات
 import Dialog from "./Dialog"; // النافذة، نستخدمها لقائمة الجوال
 import Assistant from "./Assistant"; // المساعد الذكي
+import ThemeButton from "./ThemeButton"; // زر الوضع الداكن
 import PasswordForm from "./PasswordForm"; // نموذج كلمة المرور
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
 import { LiveContext } from "../context/Live/LiveContext"; // حالة الاتصال
@@ -41,10 +42,11 @@ const Layout = () => { // الإطار المشترك لكل الصفحات بع
   const [passwordOpen, setPasswordOpen] = useState(false); // هل نموذج كلمة المرور مفتوح
   return ( // واجهة الإطار
     <div className="layout">
-      <aside className="sidebar"><p className="brand">سمارت ستوك</p><Navigation onPassword={() => setPasswordOpen(true)} /></aside> {/* القائمة الجانبية */}
+      <aside className="sidebar"><div className="sidebar-head"><p className="brand">سمارت ستوك</p><ThemeButton /></div><Navigation onPassword={() => setPasswordOpen(true)} /></aside> {/* القائمة الجانبية */}
       <div className="topbar"> {/* شريط الجوال */}
         <button className="icon-button" onClick={() => setMenuOpen(true)} aria-label="فتح القائمة"><Menu size={22} /></button>
         <p className="brand">سمارت ستوك</p>
+        <ThemeButton />
       </div>
       <AnimatePresence>
         {menuOpen && <Dialog key="menu" kind="menu" title="سمارت ستوك" onClose={() => setMenuOpen(false)}><Navigation onNavigate={() => setMenuOpen(false)} onPassword={() => { setMenuOpen(false); setPasswordOpen(true); }} /></Dialog>}
