@@ -1,5 +1,6 @@
 import express from "express"; // إطار العمل
-import { createProduct, deleteProduct, getProductImage, getProducts, updateProduct } from "../services/productService.js"; // دوال المنتجات
+import { createProduct, deleteProduct, getProductImage, getProducts, setProductImage, updateProduct } from "../services/productService.js"; // دوال المنتجات
+import { importProducts } from "../services/importService.js"; // الاستيراد من إكسل
 import { getImageFromLink } from "../services/imageLink.js"; // تنزيل صورة من رابط
 import validateJWT from "../middlewares/validateJWT.js"; // حارس التوكن
 import requireAdmin from "../middlewares/requireAdmin.js"; // حارس المدير
@@ -29,6 +30,26 @@ router.post("/", validateJWT, requireAdmin, async (req, res) => { // إضافة 
 router.post("/image-link", validateJWT, requireAdmin, async (req, res) => { // تنزيل صورة من رابط، للمدير فقط
   try { // نحاول التنفيذ
     const { statusCode, data } = await getImageFromLink(req.body?.link); // استدعاء الدالة
+    res.status(statusCode).json(data); // إرسال الرد
+  } catch (err) { // إذا صار خطأ
+    console.log(err); // نطبع السبب في التيرمنال
+    res.status(500).json("حدث خطأ في السيرفر"); // خطأ من السيرفر
+  } // نهاية المحاولة
+}); // نهاية الرابط
+
+router.post("/import", validateJWT, requireAdmin, async (req, res) => { // استيراد دفعة منتجات، للمدير فقط
+  try { // نحاول التنفيذ
+    const { statusCode, data } = await importProducts(req.body?.rows, req.user); // استدعاء الدالة
+    res.status(statusCode).json(data); // إرسال الرد
+  } catch (err) { // إذا صار خطأ
+    console.log(err); // نطبع السبب في التيرمنال
+    res.status(500).json("حدث خطأ في السيرفر"); // خطأ من السيرفر
+  } // نهاية المحاولة
+}); // نهاية الرابط
+
+router.put("/:id/image", validateJWT, requireAdmin, async (req, res) => { // حفظ صورة منتج، للمدير فقط
+  try { // نحاول التنفيذ
+    const { statusCode, data } = await setProductImage(String(req.params.id), req.body?.image); // استدعاء الدالة
     res.status(statusCode).json(data); // إرسال الرد
   } catch (err) { // إذا صار خطأ
     console.log(err); // نطبع السبب في التيرمنال

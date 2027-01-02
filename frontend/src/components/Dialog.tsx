@@ -4,7 +4,7 @@ import { X } from "lucide-react"; // أيقونة الإغلاق
 import { EASE } from "../constants/motion"; // منحنى الحركة
 
 interface Props { // ما تستقبله النافذة
-  kind: "panel" | "menu" | "image" | "confirm" | "receipt"; // لوحة نموذج، أو قائمة الجوال، أو صورة مكبرة، أو تأكيد، أو فاتورة
+  kind: "panel" | "menu" | "image" | "confirm" | "receipt" | "import"; // لوحة نموذج، أو قائمة الجوال، أو صورة مكبرة، أو تأكيد، أو فاتورة، أو استيراد
   title: string; // العنوان
   onClose: () => void; // تنفذ عند الإغلاق
   children: ReactNode; // المحتوى
@@ -24,7 +24,7 @@ const Dialog = ({ kind, title, onClose, children }: Props) => { // نافذة م
 
   return ( // واجهة النافذة
     <dialog ref={ref} className="dialog" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }}> {/* زر Esc يغلقها بحركة */}
-      <motion.div className="overlay" onClick={kind === "panel" ? undefined : onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} /> {/* الخلفية، ولا تغلق النموذج حتى لا تضيع الكتابة */}
+      <motion.div className="overlay" onClick={kind === "panel" || kind === "import" ? undefined : onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} /> {/* الخلفية، ولا تغلق النموذج حتى لا تضيع الكتابة */}
       <motion.div className={`dialog-${kind}`} initial={hidden} animate={{ x: 0, opacity: 1, scale: 1 }} exit={{ ...hidden, transition: { duration: 0.18, ease: EASE } }} transition={{ duration: 0.28, ease: EASE }}>
         <header>
           <h2>{title}</h2>

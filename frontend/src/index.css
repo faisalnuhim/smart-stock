@@ -371,6 +371,49 @@ body:has(.chat) .toasts { bottom: 108px; }
 .image-link .button { min-height: 38px; }
 .image-link .error { flex: 1 0 100%; margin: 0; }
 
+/* الاستيراد من إكسل */
+.page-head { flex-wrap: wrap; }
+.page-head h1 { overflow-wrap: normal; }
+.page-head .button ~ .button { margin-inline-start: 0; }
+.page-head > .button:first-of-type { margin-inline-start: auto; }
+.import-problems + .import-note { margin-top: 12px; }
+.dialog-import { position: absolute; inset: 0; margin: auto; display: flex; flex-direction: column; width: min(860px, calc(100% - 32px)); height: fit-content; max-height: calc(100% - 48px); border-radius: var(--radius); background: var(--page); }
+.dialog-import > header { padding: 14px 24px; border-bottom: 1px solid var(--line); }
+.dialog-import > footer { display: flex; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--line); }
+.import-body { overflow-y: auto; overscroll-behavior: contain; padding: 18px 24px 24px; }
+.import-start { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.import-start p { flex: 1 0 100%; margin-bottom: 8px; }
+.file-button { position: relative; width: fit-content; cursor: pointer; }
+.file-button input, .attach input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
+.file-button:focus-within, .attach:focus-within { outline: 2px solid var(--main); outline-offset: 2px; }
+.attach { position: relative; flex: none; align-self: center; cursor: pointer; }
+.import-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding-bottom: 14px; }
+.import-summary strong { flex: 1 0 100%; overflow-wrap: anywhere; }
+.import-summary b { font-size: 20px; }
+.import-body details { border-block: 1px solid var(--line); }
+.import-body summary { padding: 10px 0; color: var(--main); font-weight: 500; cursor: pointer; }
+.import-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; padding-bottom: 16px; }
+.import-columns label { min-width: 0; font-size: 14px; color: var(--muted); }
+.import-columns :is(select, input) { width: 100%; color: var(--ink); }
+.import-columns .missing { color: var(--bad); }
+.import-sheet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 0; }
+.import-sheet :is(select, input) { min-width: 200px; }
+.import-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.import-check input { width: 18px; min-height: 18px; height: 18px; accent-color: var(--main); }
+.import-body section { margin-top: 20px; }
+.import-body h3 { margin-bottom: 4px; font-size: 16px; }
+.import-body h3 small { display: inline; font-weight: 400; }
+.import-note { margin-bottom: 10px; color: var(--muted); }
+.import-body .error { color: var(--bad); }
+.import-table { overflow-x: auto; }
+.import-table td { height: 46px; }
+.import-problems { border-top: 1px solid var(--line); }
+.import-problems li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.import-problems span { color: var(--muted); }
+.import-problems small { flex: 1 0 200px; color: var(--ink); }
+.import-progress { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.import-body progress { width: 100%; height: 8px; margin: 10px 0 16px; accent-color: var(--main); }
+
 /* تنبيه انقطاع الاتصال */
 .offline { position: fixed; z-index: 40; top: 0; inset-inline: 0; padding: 8px 16px; background: var(--ink); color: white; text-align: center; }
 

@@ -2,6 +2,7 @@ import { categoryModel, type ICategory } from "../models/categoryModel.js"; // �
 import { productModel, UNITS, type IProduct, type Unit } from "../models/productModel.js"; // نموذج المنتج
 import { saleModel } from "../models/saleModel.js"; // نموذج الفاتورة
 import { DAY, dayOf } from "./period.js"; // دوال التاريخ
+import { simple } from "./text.js"; // توحيد الكتابة
 import { getReport } from "./reportService.js"; // التقرير
 
 const VAT = 15; // نسبة الضريبة، والأسعار شاملة لها
@@ -40,9 +41,6 @@ const linkOf = (value: unknown) => (/^https?:\/\//i.test(text(value, 2000)) ? te
 const listOf = (value: unknown) => (Array.isArray(value) ? value.slice(0, MAX_CHANGES).map((item) => (item && typeof item === "object" ? item : { value: item }) as Args) : []); // قراءة قائمة طلبات
 const round = (value: number) => Math.round(value * 100) / 100; // خانتان بعد الفاصلة
 const withoutVat = (value: number) => (value * 100) / (100 + VAT); // إزالة الضريبة
-
-const simple = (value: string) => value.toLowerCase().replace(/[\u064B-\u0652]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي") // توحيد الحروف المتشابهة
-  .split(/\s+/).map((word) => word.replace(/^ال(?=..)/, "")).join(" ").trim(); // وحذف «ال» حتى نجد «العصيرات» و«عصيرات»
 
 const daysArg = (value: unknown, fallback: number) => Math.min(Math.max(Math.round(number(value) ?? fallback), 1), 365); // عدد أيام بين 1 و 365
 const label = (product: IProduct) => (product.specs ? `${product.name} (${product.specs})` : product.name); // الاسم مع المواصفات

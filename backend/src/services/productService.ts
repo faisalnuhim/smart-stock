@@ -119,6 +119,14 @@ export const updateProduct = async (id: string, params: ProductParams) => { // �
   return { statusCode: 200, data: publicProduct(product, true) }; // نرجع المنتج بعد التعديل
 }; // نهاية الدالة
 
+export const setProductImage = async (id: string, image: unknown) => { // حفظ صورة منتج موجود
+  if (typeof image !== "string" || image.length > MAX_IMAGE || !IMAGE_PATTERN.test(image)) return { statusCode: 400, data: "الصورة غير صالحة أو حجمها كبير" }; // صورة غير مقبولة
+  const result = mongoose.isValidObjectId(id) ? await productModel.updateOne({ _id: id }, { $set: { image, imageVersion: Date.now() } }) : null; // حفظها
+  if (!result?.matchedCount) return { statusCode: 404, data: "المنتج غير موجود" }; // غير موجود
+  notify("products"); // تحديث كل الأجهزة
+  return { statusCode: 200, data: "تم حفظ الصورة" }; // نرجع رسالة نجاح
+}; // نهاية الدالة
+
 export const deleteProduct = async (id: string) => { // حذف منتج
   const result = mongoose.isValidObjectId(id) ? await productModel.deleteOne({ _id: id }) : null; // الحذف
   if (!result?.deletedCount) return { statusCode: 404, data: "المنتج غير موجود" }; // غير موجود

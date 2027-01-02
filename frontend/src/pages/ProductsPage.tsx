@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"; // أدوات React
 import { useNavigate } from "react-router-dom"; // للانتقال إلى التصنيفات
 import { AnimatePresence, motion } from "motion/react"; // مكتبة الحركة
-import { ArrowDown, ArrowUp, Pencil, Plus, Search, Trash2 } from "lucide-react"; // الأيقونات
+import { ArrowDown, ArrowUp, Pencil, Plus, Search, Trash2, FileSpreadsheet } from "lucide-react"; // الأيقونات
+import ImportDialog from "../components/ImportDialog"; // الاستيراد من إكسل
 import ProductForm from "../components/ProductForm"; // نموذج المنتج
 import ProductImage from "../components/ProductImage"; // صورة المنتج
 import ConfirmDialog from "../components/ConfirmDialog"; // نافذة التأكيد
@@ -35,6 +36,7 @@ const ProductsPage = () => { // صفحة المنتجات: المدير يعدل
   const [categoryId, setCategoryId] = useState(""); // التصنيف المختار للتصفية
   const [lowOnly, setLowOnly] = useState(false); // عرض المخزون المنخفض فقط
   const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: "name", down: false }); // عمود الترتيب واتجاهه
+  const [importing, setImporting] = useState(false); // هل نافذة الاستيراد مفتوحة
   const [editing, setEditing] = useState<Product | "new" | null>(null); // المنتج المفتوح، أو new للإضافة، أو null إذا النموذج مغلق
   const [deleting, setDeleting] = useState<Product | null>(null); // المنتج الذي نؤكد حذفه
   const [zoomed, setZoomed] = useState<Product | null>(null); // المنتج الذي نكبر صورته
@@ -109,6 +111,7 @@ const ProductsPage = () => { // صفحة المنتجات: المدير يعدل
       <header className="page-head"> {/* العنوان والعدد وزر الإضافة */}
         <h1>المنتجات</h1>
         {!loading && !error && <span>{visible.length === products.length ? products.length : `${visible.length} من ${products.length}`}</span>}
+        {isAdmin && <button className="button" onClick={() => setImporting(true)}><FileSpreadsheet size={18} aria-hidden="true" />استيراد من إكسل</button>} {/* للمدير فقط */}
         {isAdmin && categories.length > 0 && <button className="button primary" onClick={() => setEditing("new")}><Plus size={18} aria-hidden="true" />إضافة منتج</button>} {/* للمدير فقط */}
       </header>
 
@@ -171,6 +174,7 @@ const ProductsPage = () => { // صفحة المنتجات: المدير يعدل
       )}
 
       <AnimatePresence> {/* النوافذ */}
+        {importing && <ImportDialog key="import" onClose={() => setImporting(false)} />}
         {editing && <ProductForm key="form" product={editing === "new" ? null : editing} categories={categories} onSaved={handleSaved} onCancel={() => setEditing(null)} />}
         {deleting && <ConfirmDialog key="confirm" title={`حذف «${deleting.name}»؟`} action="حذف المنتج" onConfirm={() => handleDelete(deleting)} onClose={() => setDeleting(null)} />}
         {zoomed && <Dialog key="image" kind="image" title={zoomed.name} onClose={() => setZoomed(null)}><img src={`${BASE_URL}${zoomed.imageUrl}`} alt={`صورة ${zoomed.name}`} /></Dialog>}

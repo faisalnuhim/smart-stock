@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react"; // أدوات React
 import { useLocation } from "react-router-dom"; // الصفحة الحالية
 import { AnimatePresence, motion } from "motion/react"; // مكتبة الحركة
-import { Copy, RotateCcw, SendHorizontal, X, Zap } from "lucide-react"; // الأيقونات
+import { Copy, Paperclip, RotateCcw, SendHorizontal, X, Zap } from "lucide-react"; // الأيقونات
 import DraftCard from "./DraftCard"; // بطاقة التأكيد
+import ImportDialog from "./ImportDialog"; // الاستيراد من إكسل
 import { apiRequest } from "../services/api"; // دالة الطلبات
 import { EASE } from "../constants/motion"; // منحنى الحركة
 import { useAuth } from "../context/Auth/AuthContext"; // بيانات الدخول
@@ -48,6 +49,7 @@ const Assistant = () => { // المساعد الذكي، للمدير فقط
   const [question, setQuestion] = useState(""); // السؤال المكتوب
   const [waiting, setWaiting] = useState(false); // هل ننتظر الجواب
   const [error, setError] = useState(""); // خطأ الخدمة
+  const [importFile, setImportFile] = useState<File | null>(null); // ملف إكسل أرفقه المدير
   const chat = useRef(0); // رقم المحادثة الحالية
   const end = useRef<HTMLDivElement>(null); // آخر المحادثة
   const input = useRef<HTMLTextAreaElement>(null); // خانة السؤال
@@ -80,6 +82,10 @@ const Assistant = () => { // المساعد الذكي، للمدير فقط
     if (!text.trim() || waiting) return; // فارغ أو ننتظر جوابًا
     setQuestion(""); // تفريغ الخانة
     ask([...messages, { id: nextId++, role: "user", text: text.trim() }]); // إضافته للمحادثة
+  }; // نهاية الدالة
+
+  const handleImported = (summary: string) => { // بعد انتهاء استيراد ملف أرفق هنا
+    setMessages((list) => [...list, { id: nextId++, role: "user", text: `أرفقت ملف إكسل: ${importFile?.name}` }, { id: nextId++, role: "assistant", text: summary }]); // إضافته للمحادثة حتى يتذكره برق
   }; // نهاية الدالة
 
   const reset = () => { // محادثة جديدة
@@ -115,7 +121,7 @@ const Assistant = () => { // المساعد الذكي، للمدير فقط
               {messages.length === 0 && ( // قبل أول سؤال
                 <>
                   <p className="chat-welcome"><strong>هلا فيك! <span aria-hidden="true">👋</span></strong>أنا برق مساعدك الذكي لإدارة متجرك</p> {/* الترحيب */}
-                  <p className="chat-hint">اسأل عن مبيعاتك ومخزونك، أو اطلب إضافة منتج أو تعديله أو حذفه. لن يتغير شيء قبل تأكيدك.</p>
+                  <p className="chat-hint">اسأل عن مبيعاتك ومخزونك، أو اطلب إضافة منتج أو تعديله أو حذفه. لن يتغير شيء قبل تأكيدك. ولإضافة منتجات كثيرة، أرفق ملف إكسل بزر المشبك.</p>
                   <ul className="chat-questions">{QUESTIONS.map((text) => <li key={text}><button onClick={() => send(text)}>{text}</button></li>)}</ul>
                 </>
               )}
@@ -136,12 +142,14 @@ const Assistant = () => { // المساعد الذكي، للمدير فقط
             </div>
 
             <form className="chat-form" onSubmit={(e: FormEvent) => { e.preventDefault(); send(question); }}>
+              <label className="icon-button attach" title="إرفاق ملف إكسل"><Paperclip size={19} aria-hidden="true" /><input type="file" accept=".xlsx" aria-label="إرفاق ملف إكسل" disabled={waiting} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) setImportFile(file); }} /></label>
               <textarea ref={input} rows={2} maxLength={2000} aria-label="سؤالك" placeholder="اكتب سؤالك" value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={handleKey} />
               <button type="submit" className="button primary" disabled={!question.trim() || waiting} aria-label="إرسال" title="إرسال"><SendHorizontal size={18} className="flip" /></button>
             </form>
           </motion.aside>
         )}
       </AnimatePresence>
+      <AnimatePresence>{importFile && <ImportDialog key="import" file={importFile} onDone={handleImported} onClose={() => { setImportFile(null); input.current?.focus(); }} />}</AnimatePresence> {/* شاشة المراجعة */}
     </>
   ); // نهاية الواجهة
 }; // نهاية المكون
